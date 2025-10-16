@@ -1,0 +1,2054 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DAS Quote Generation System</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="quote-pdf-generator.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50, #3498db);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .workflow-steps {
+            display: flex;
+            justify-content: space-around;
+            background: #f8f9fa;
+            padding: 20px;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .step {
+            text-align: center;
+            padding: 15px;
+            border-radius: 10px;
+            background: white;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            min-width: 120px;
+        }
+
+        .step.active {
+            background: #3498db;
+            color: white;
+            transform: translateY(-5px);
+        }
+
+        .step-number {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: #3498db;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 10px;
+            font-weight: bold;
+        }
+
+        .step.active .step-number {
+            background: white;
+            color: #3498db;
+        }
+
+        .main-content {
+            display: flex;
+            min-height: 600px;
+        }
+
+        .sidebar {
+            width: 300px;
+            background: #f8f9fa;
+            padding: 20px;
+            border-right: 2px solid #e9ecef;
+        }
+
+        .content-area {
+            flex: 1;
+            padding: 30px;
+        }
+
+        .section {
+            display: none;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .product-grid, .customer-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .product-card, .customer-card {
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .product-card:hover, .customer-card:hover {
+            border-color: #3498db;
+            transform: translateY(-3px);
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+        }
+
+        .product-card.selected, .customer-card.selected {
+            border-color: #27ae60;
+            background: #d5f4e6;
+        }
+
+        .btn {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            margin: 5px;
+        }
+
+        .btn:hover {
+            background: #2980b9;
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: #27ae60;
+        }
+
+        .btn-success:hover {
+            background: #229954;
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+        }
+
+        .btn-danger:hover {
+            background: #c0392b;
+        }
+
+        .quote-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .quote-table th {
+            background: #34495e;
+            color: white;
+            padding: 15px;
+            text-align: left;
+        }
+
+        .quote-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .quote-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .quote-summary {
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 10px 0;
+            font-size: 18px;
+        }
+
+        .summary-row.total {
+            border-top: 2px solid white;
+            padding-top: 15px;
+            font-weight: bold;
+            font-size: 22px;
+        }
+
+        .subgroup-card {
+            border: 2px solid #e9ecef;
+            border-radius: 15px;
+            padding: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: white;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .subgroup-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(52, 152, 219, 0.1), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .subgroup-card:hover::before {
+            left: 100%;
+        }
+
+        .subgroup-card:hover {
+            border-color: #3498db;
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+
+        .subgroup-card.selected {
+            border-color: #27ae60;
+            background: #d5f4e6;
+        }
+
+        .subgroup-icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+            display: block;
+        }
+
+        .selected-customer-info {
+            background: #d4edda;
+            border: 2px solid #27ae60;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .selected-customer-info h3 {
+            margin: 0 0 10px 0;
+            color: #155724;
+        }
+
+        .selected-customer-info p {
+            margin: 5px 0;
+            color: #155724;
+        }
+
+        .subgroup-count {
+            display: block;
+            margin-top: 10px;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .quote-cart {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .cart-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .cart-item:last-child {
+            border-bottom: none;
+        }
+
+        .quantity-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .quantity-btn {
+            width: 30px;
+            height: 30px;
+            border: none;
+            background: #3498db;
+            color: white;
+            border-radius: 50%;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            border-radius: 8px;
+            color: white;
+            font-weight: 500;
+            z-index: 1000;
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .notification.success {
+            background: #27ae60;
+        }
+
+        .notification.error {
+            background: #e74c3c;
+        }
+
+        .access-denied {
+            background: #f8d7da;
+            border: 2px solid #f5c6cb;
+            color: #721c24;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .input-group {
+            margin: 15px 0;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+            color: #2c3e50;
+        }
+
+        .input-group input, .input-group select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+
+        .input-group input:focus, .input-group select:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        /* Modal Styles */
+        .product-search-modal, .customer-search-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            z-index: 2000;
+        }
+
+        .product-search-modal.show, .customer-search-modal.show {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 900px;
+            width: 90%;
+            max-height: 80%;
+            overflow-y: auto;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.3);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .close-btn {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .close-btn:hover {
+            background: #c0392b;
+        }
+
+        .search-filters {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .product-results, .customer-results {
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+        }
+
+        .product-item, .customer-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            border-bottom: 1px solid #e9ecef;
+            transition: background-color 0.2s ease;
+        }
+
+        .product-item:hover, .customer-item:hover {
+            background: #f8f9fa;
+        }
+
+        .product-item:last-child, .customer-item:last-child {
+            border-bottom: none;
+        }
+
+        .product-info, .customer-info {
+            flex: 1;
+        }
+
+        .product-info h4, .customer-info h4 {
+            margin: 0 0 5px 0;
+            color: #2c3e50;
+        }
+
+        .product-info p, .customer-info p {
+            margin: 2px 0;
+            color: #666;
+            font-size: 14px;
+        }
+
+        .add-product-btn, .select-customer-btn {
+            background: #27ae60;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background-color 0.2s ease;
+        }
+
+        .add-product-btn:hover, .select-customer-btn:hover {
+            background: #229954;
+        }
+
+        .add-product-btn:disabled {
+            background: #95a5a6;
+            cursor: not-allowed;
+        }
+
+        .customer-search-bar {
+            margin-bottom: 20px;
+        }
+
+        .customer-search-bar input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+
+        .customer-search-bar input:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        .customer-types-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .customer-type-card {
+            border: 2px solid #e9ecef;
+            border-radius: 15px;
+            padding: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: white;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .customer-type-card:hover {
+            border-color: #3498db;
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+
+        .customer-type-card.selected {
+            border-color: #27ae60;
+            background: #d5f4e6;
+        }
+
+        .customer-type-icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+            display: block;
+        }
+
+        .customer-type-count {
+            display: block;
+            margin-top: 10px;
+            font-size: 14px;
+            color: #666;
+        }
+
+        /* Loading States */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.9);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 3000;
+            flex-direction: column;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid #e9ecef;
+            border-top: 5px solid #3498db;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error-state {
+            background: #f8d7da;
+            border: 2px solid #f5c6cb;
+            color: #721c24;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            margin: 20px;
+        }
+
+        .error-state h2 {
+            margin-bottom: 15px;
+        }
+
+        .error-state button {
+            margin-top: 15px;
+        }
+
+        /* Project Discount Styles */
+        .project-discount-section {
+            background: #f8f9fa;
+            border: 2px solid #dee2e6;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .project-discount-section h4 {
+            margin: 0 0 15px 0;
+            color: #2c3e50;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            margin: 15px 0;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            margin-right: 10px;
+            cursor: pointer;
+        }
+
+        .checkbox-group label {
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .project-discount-controls {
+            display: none;
+            margin-top: 15px;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            border: 1px solid #dee2e6;
+        }
+
+        .project-discount-controls.show {
+            display: block;
+        }
+
+        .approval-required {
+            color: #e74c3c !important;
+            font-weight: bold;
+        }
+
+        .approval-required::after {
+            content: " *";
+            color: #e74c3c;
+        }
+
+        .approval-warning {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 10px;
+            font-size: 14px;
+        }
+
+        .approval-warning::before {
+            content: "⚠️ ";
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="loading-overlay">
+        <div class="spinner"></div>
+        <h2>Loading DAS Quote Configurator...</h2>
+        <p>Fetching data from server...</p>
+    </div>
+
+    <!-- Error State -->
+    <div id="error-state" class="error-state" style="display: none;">
+        <h2>❌ Unable to Load Data</h2>
+        <p>Cannot connect to the data server. Please make sure:</p>
+        <ul style="text-align: left; margin: 15px 0;">
+            <li>The Python server is running (<code>python server.py</code>)</li>
+            <li>Server is available at http://localhost:5000</li>
+            <li>CSV files are properly formatted</li>
+        </ul>
+        <button class="btn" onclick="retryLoadData()">🔄 Retry Loading</button>
+        <div id="error-details" style="margin-top: 15px; font-family: monospace; font-size: 12px;"></div>
+    </div>
+
+    <div class="container" id="main-container" style="display: none;">
+        <div class="header">
+            <h1>🏢 DAS Quote Generation System</h1>
+            <p>Digital Access Solutions - Live Data Integration</p>
+        </div>
+
+        <div class="workflow-steps">
+            <div class="step active" data-step="1">
+                <div class="step-number">1</div>
+                <div>Choose DAS Solution</div>
+            </div>
+            <div class="step" data-step="2">
+                <div class="step-number">2</div>
+                <div>Select Products</div>
+            </div>
+            <div class="step" data-step="3">
+                <div class="step-number">3</div>
+                <div>Add Quantities</div>
+            </div>
+            <div class="step" data-step="4">
+                <div class="step-number">4</div>
+                <div>Choose Customer</div>
+            </div>
+            <div class="step" data-step="5">
+                <div class="step-number">5</div>
+                <div>Apply Discounts</div>
+            </div>
+            <div class="step" data-step="6">
+                <div class="step-number">6</div>
+                <div>Export Quote</div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="sidebar">
+                <div class="quote-cart">
+                    <h3>📋 Current Quote</h3>
+                    <div id="cart-items"></div>
+                    <div id="cart-summary"></div>
+                    <button class="btn btn-danger" onclick="clearQuote()" style="width: 100%; margin-top: 15px;">
+                        🗑️ Clear Quote
+                    </button>
+                </div>
+            </div>
+
+            <div class="content-area">
+                <!-- Step 1: Choose DAS Solution -->
+                <div id="step-1" class="section active">
+                    <h2>🚀 Choose DAS Solution</h2>
+                    <p>Select the Digital Access Solution for this quote:</p>
+                    <div class="product-grid" id="das-solution-grid"></div>
+                    <button class="btn btn-success" onclick="nextStep(2)">Continue to Products →</button>
+                </div>
+
+                <!-- Step 2: Select Products -->
+                <div id="step-2" class="section">
+                    <h2>📦 Select Products</h2>
+                    <p>Choose a product category to browse and add items:</p>
+                    <div id="selected-solution-info"></div>
+                    <div class="product-grid" id="product-subgroups-grid"></div>
+                    <button class="btn" onclick="nextStep(1)">← Back to DAS Solutions</button>
+                    <button class="btn btn-success" onclick="nextStep(3)">Continue to Quantities →</button>
+                </div>
+
+                <!-- Step 3: Add Quantities -->
+                <div id="step-3" class="section">
+                    <h2>📊 Add Quantities</h2>
+                    <p>Adjust quantities for selected products:</p>
+                    <div id="quantity-section"></div>
+                    <div style="margin-top: 20px;">
+                        <button class="btn" onclick="nextStep(2)">← Back to Products</button>
+                        <button class="btn btn-success" onclick="nextStep(4)">Continue to Customer →</button>
+                    </div>
+                </div>
+
+                <!-- Step 4: Choose Customer -->
+                <div id="step-4" class="section">
+                    <h2>🏢 Choose Customer</h2>
+                    <p>Search for a specific customer or browse by customer type:</p>
+                    
+                    <div class="customer-search-bar">
+                        <input type="text" id="direct-customer-search" placeholder="🔍 Search customer by name..." onkeyup="searchCustomerDirectly()">
+                    </div>
+                    
+                    <div id="direct-search-results" style="display: none;"></div>
+                    
+                    <div id="eligible-customers-info"></div>
+                    <div class="customer-types-grid" id="customer-types-grid"></div>
+                    
+                    <div style="margin-top: 20px;">
+                        <button class="btn" onclick="nextStep(3)">← Back to Quantities</button>
+                        <button class="btn btn-success" onclick="nextStep(5)">Apply Discounts →</button>
+                    </div>
+                </div>
+
+                <!-- Step 5: Apply Discounts -->
+                <div id="step-5" class="section">
+                    <h2>🎯 Apply Discounts</h2>
+                    <p>Discounts have been automatically applied based on customer type:</p>
+                    
+                    <!-- Project Discount Section -->
+                    <div class="project-discount-section">
+                        <h4>💼 Project Discount</h4>
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="customer-lead-checkbox" onchange="toggleProjectDiscount()">
+                            <label for="customer-lead-checkbox">Customer gave us the lead</label>
+                        </div>
+                        
+                        <div id="project-discount-controls" class="project-discount-controls">
+                            <div class="input-group" style="max-width: 200px;">
+                                <label for="project-discount-select">Additional Project Discount:</label>
+                                <select id="project-discount-select" onchange="applyProjectDiscount()">
+                                    <option value="0">No additional discount</option>
+                                    <option value="1">5%</option>
+                                    <option value="2">10%</option>
+                                    <option value="3">15%</option>
+                                </select>
+                            </div>
+                            <div id="approval-warning" class="approval-warning" style="display: none;">
+                                Channel Manager approval is required for orders above €25,000
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <table class="quote-table" id="discount-table"></table>
+                    <div class="quote-summary" id="quote-summary"></div>
+                    <div style="margin-top: 20px;">
+                        <button class="btn" onclick="nextStep(4)">← Back to Customer</button>
+                        <button class="btn btn-success" onclick="nextStep(6)">Prepare Export →</button>
+                    </div>
+                </div>
+
+                <!-- Step 6: Export Quote -->
+                <div id="step-6" class="section">
+                    <h2>📤 Export Quote</h2>
+                    <p>Your quote is ready for export:</p>
+                    
+                    <div class="input-group">
+                        <label for="quote-name">Quote Name:</label>
+                        <input type="text" id="quote-name" placeholder="Enter quote name...">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="quote-notes">Additional Notes:</label>
+                        <input type="text" id="quote-notes" placeholder="Optional notes...">
+                    </div>
+
+                    <table class="quote-table" id="final-table"></table>
+                    <div class="quote-summary" id="final-summary"></div>
+
+                    <div style="margin-top: 20px;">
+                        <button class="btn" onclick="nextStep(5)">← Back to Review</button>
+                        <button class="btn btn-success" onclick="exportQuote()">📋 Export as CSV</button>
+                        <button class="btn btn-success" onclick="generateQuotePDF()">🖨️ Print Quote</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Product Search Modal -->
+        <div id="product-search-modal" class="product-search-modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 id="product-modal-title">Browse Products</h2>
+                    <button class="close-btn" onclick="closeProductModal()">&times;</button>
+                </div>
+                
+                <div class="search-filters">
+                    <div class="input-group">
+                        <label for="search-product-name">Product Name:</label>
+                        <input type="text" id="search-product-name" placeholder="Search product name...">
+                    </div>
+                    <div class="input-group">
+                        <label for="search-brand">Brand:</label>
+                        <select id="search-brand">
+                            <option value="">All Brands</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label for="search-subgroup">SubGroup:</label>
+                        <select id="search-subgroup">
+                            <option value="">All SubGroups</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="product-results" id="product-results">
+                    <!-- Products will be populated here -->
+                </div>
+                
+                <div style="margin-top: 20px; text-align: center;">
+                    <button class="btn" onclick="closeProductModal()">Close</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Customer Search Modal -->
+        <div id="customer-search-modal" class="customer-search-modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 id="customer-modal-title">Browse Customers</h2>
+                    <button class="close-btn" onclick="closeCustomerModal()">&times;</button>
+                </div>
+                
+                <div class="search-filters">
+                    <div class="input-group">
+                        <label for="search-customer-name">Customer Name:</label>
+                        <input type="text" id="search-customer-name" placeholder="Search customer name...">
+                    </div>
+                    <div class="input-group">
+                        <label for="search-contact">Contact Person:</label>
+                        <input type="text" id="search-contact" placeholder="Search contact person...">
+                    </div>
+                    <div class="input-group">
+                        <label for="search-discount-group">Discount Group:</label>
+                        <select id="search-discount-group">
+                            <option value="">All Discount Groups</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="customer-results" id="customer-results">
+                    <!-- Customers will be populated here -->
+                </div>
+                
+                <div style="margin-top: 20px; text-align: center;">
+                    <button class="btn" onclick="closeCustomerModal()">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ===== DATA VARIABLES (LOADED FROM SERVER) =====
+        let dasSolutions = [];
+        let products = [];
+        let customers = [];
+        let discountMatrix = {};
+
+        // ===== APPLICATION STATE =====
+        let currentQuote = [];
+        let selectedCustomer = null;
+        let selectedDAS = null;
+        let selectedSubgroup = null;
+        let currentSubgroupForModal = null;
+        let currentCustomerType = null;
+        let filteredProducts = [];
+        let filteredCustomers = [];
+        let projectDiscount = {
+            customerLead: false,
+            percentage: 0
+        };
+
+        // ===== DATA LOADING =====
+        const API_BASE = 'http://localhost:5000/api';
+
+        async function loadData() {
+            try {
+                showLoading(true);
+                
+                // Load all data in one request for better performance
+                const response = await fetch(`${API_BASE}/data`);
+                
+                if (!response.ok) {
+                    throw new Error(`Server responded with ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                
+                // Assign to global variables
+                dasSolutions = data.das_solutions || [];
+                products = data.products || [];
+                customers = data.customers || [];
+                discountMatrix = data.discount_matrix || {};
+                
+                // Add icons to DAS solutions if not present
+                const dasIcons = {
+                    'SMARTair': '📡',
+                    'Aperio': '🔋',
+                    'Access': '🏗️',
+                    'eCLIQ': '🗝️'
+                };
+                
+                dasSolutions.forEach(das => {
+                    if (!das.icon) {
+                        das.icon = dasIcons[das.name] || '📦';
+                    }
+                });
+                
+                console.log('✅ Data loaded successfully:');
+                console.log(`- ${dasSolutions.length} DAS solutions`);
+                console.log(`- ${products.length} products`);
+                console.log(`- ${customers.length} customers`);
+                console.log(`- ${Object.keys(discountMatrix).length} discount groups`);
+
+                // ✅ DEBUG: Check if CSV parsing is now working correctly
+                console.log('🔍 FIRST PRODUCT STRUCTURE:', products[0]);
+                console.log('🔍 PRODUCT FIELDS:', Object.keys(products[0] || {}));
+                console.log('🔍 SAMPLE SUBGROUPS:', products.slice(0, 5).map(p => ({
+                    id: p.productId, 
+                    subGroup: p.subGroup, 
+                    subGroupName: p.subGroupName
+                })));
+                
+                // Initialize the application
+                showLoading(false);
+                init();
+                
+            } catch (error) {
+                console.error('❌ Error loading data:', error);
+                showError(error.message);
+            }
+        }
+
+        function showLoading(show) {
+            document.getElementById('loading-overlay').style.display = show ? 'flex' : 'none';
+            document.getElementById('main-container').style.display = show ? 'none' : 'block';
+            document.getElementById('error-state').style.display = 'none';
+        }
+
+        function showError(errorMessage) {
+            document.getElementById('loading-overlay').style.display = 'none';
+            document.getElementById('main-container').style.display = 'none';
+            document.getElementById('error-state').style.display = 'block';
+            document.getElementById('error-details').textContent = errorMessage;
+        }
+
+        function retryLoadData() {
+            loadData();
+        }
+
+        // ===== CORE BUSINESS LOGIC =====
+        
+        function getEligibleCustomers(selectedSolution) {
+            if (!selectedSolution) return [];
+            
+            // Get all products for selected solution
+            const solutionProducts = products.filter(p => p.subBrand === selectedSolution.name);
+            
+            // Get unique discount groups for these products
+            const productDiscountGroups = [...new Set(solutionProducts.map(p => p.discountGroup))];
+            
+            // Find customers that have access to at least one product group
+            return customers.filter(customer => {
+                return productDiscountGroups.some(productGroup => {
+                    const discount = discountMatrix[productGroup]?.[customer.discountGroup];
+                    return discount !== null && discount !== undefined;
+                });
+            });
+        }
+
+        function getDiscountForProduct(product, customer) {
+            if (!product || !customer) return 0;
+            const discount = discountMatrix[product.discountGroup]?.[customer.discountGroup];
+            return discount || 0;
+        }
+
+        function hasAccessToProduct(product, customer) {
+            if (!product || !customer) return false;
+            const discount = discountMatrix[product.discountGroup]?.[customer.discountGroup];
+            return discount !== null && discount !== undefined;
+        }
+
+        // ===== UI FUNCTIONS =====
+        
+        function init() {
+            renderDASolutions();
+            updateCart();
+        }
+
+        function renderDASolutions() {
+            const grid = document.getElementById('das-solution-grid');
+            grid.innerHTML = dasSolutions.map(solution => `
+                <div class="subgroup-card" onclick="selectDASolution(${solution.id})">
+                    <span class="subgroup-icon">${solution.icon}</span>
+                    <h4>${solution.name}</h4>
+                    <p>${solution.description}</p>
+                    <span class="subgroup-count">${products.filter(p => p.subBrand === solution.name).length} products</span>
+                </div>
+            `).join('');
+        }
+
+        function selectDASolution(solutionId) {
+            selectedDAS = dasSolutions.find(das => das.id === solutionId);
+            
+            // Update visual selection
+            document.querySelectorAll('#das-solution-grid .subgroup-card').forEach((card, index) => {
+                card.classList.toggle('selected', dasSolutions[index].id === solutionId);
+            });
+            
+            showNotification(`Selected ${selectedDAS.name}`, 'success');
+        }
+
+        function renderProductSubgroups() {
+            if (!selectedDAS) return;
+            
+            const grid = document.getElementById('product-subgroups-grid');
+            const infoDiv = document.getElementById('selected-solution-info');
+            
+            // Show selected DAS solution info
+            infoDiv.innerHTML = `
+                <div class="selected-customer-info">
+                    <h3>✅ Selected Solution: ${selectedDAS.icon} ${selectedDAS.name}</h3>
+                    <p>${selectedDAS.description}</p>
+                </div>
+            `;
+            
+            // Get unique subgroups for this solution
+            const solutionProducts = products.filter(p => p.subBrand === selectedDAS.name);
+            const subgroups = [...new Set(solutionProducts.map(p => `${p.subGroup}|${p.subGroupName}`))];
+            
+            grid.innerHTML = subgroups.map(subgroupKey => {
+                const [subGroup, subGroupName] = subgroupKey.split('|');
+                const count = solutionProducts.filter(p => p.subGroup == subGroup).length;
+                return `
+                    <div class="subgroup-card" onclick="openProductModal('${subGroup}', '${subGroupName}')">
+                        <span class="subgroup-icon">📦</span>
+                        <h4>${subGroupName}</h4>
+                        <p>Product SubGroup ${subGroup}</p>
+                        <span class="subgroup-count">${count} products</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openProductModal(subGroup, subGroupName) {
+            if (!selectedDAS) {
+                showNotification('Please select a DAS solution first', 'error');
+                return;
+            }
+            
+            currentSubgroupForModal = { subGroup, subGroupName };
+            
+            document.getElementById('product-modal-title').textContent = `${selectedDAS.icon} ${subGroupName} Products`;
+            document.getElementById('product-search-modal').classList.add('show');
+            
+            // Populate brand dropdown
+            const solutionProducts = products.filter(p => p.subBrand === selectedDAS.name && p.subGroup == subGroup);
+            const brands = [...new Set(solutionProducts.map(p => p.brand))];
+            const brandSelect = document.getElementById('search-brand');
+            brandSelect.innerHTML = '<option value="">All Brands</option>' + 
+                brands.map(brand => `<option value="${brand}">${brand}</option>`).join('');
+            
+            // Populate subgroup dropdown (in case there are multiple subgroups)
+            const allSolutionProducts = products.filter(p => p.subBrand === selectedDAS.name);
+            const allSubgroups = [...new Set(allSolutionProducts.map(p => `${p.subGroup}|${p.subGroupName}`))];
+            const subgroupSelect = document.getElementById('search-subgroup');
+            subgroupSelect.innerHTML = '<option value="">All SubGroups</option>' + 
+                allSubgroups.map(sg => {
+                    const [sgNum, sgName] = sg.split('|');
+                    return `<option value="${sgNum}">${sgName} (${sgNum})</option>`;
+                }).join('');
+            
+            // Set current subgroup as selected
+            subgroupSelect.value = subGroup;
+            
+            // Reset other filters
+            document.getElementById('search-product-name').value = '';
+            brandSelect.value = '';
+            
+            // Show products for this subgroup
+            filteredProducts = solutionProducts;
+            renderProductResults();
+            
+            // Setup search listeners
+            setupProductSearchFilters();
+        }
+
+        function closeProductModal() {
+            document.getElementById('product-search-modal').classList.remove('show');
+            currentSubgroupForModal = null;
+        }
+
+        function setupProductSearchFilters() {
+            ['search-product-name', 'search-brand', 'search-subgroup'].forEach(id => {
+                const element = document.getElementById(id);
+                element.removeEventListener('input', filterProducts); // Remove existing listener
+                element.addEventListener('input', filterProducts);
+            });
+        }
+
+        function filterProducts() {
+            if (!selectedDAS) return;
+            
+            const searchInput = document.getElementById('search-product-name').value.toLowerCase();
+            const brandFilter = document.getElementById('search-brand').value;
+            const subgroupFilter = document.getElementById('search-subgroup').value;
+            
+            let baseProducts = products.filter(p => p.subBrand === selectedDAS.name);
+            
+            // Apply subgroup filter if specified, otherwise use current modal subgroup
+            if (subgroupFilter) {
+                baseProducts = baseProducts.filter(p => p.subGroup == subgroupFilter);
+            } else if (currentSubgroupForModal) {
+                baseProducts = baseProducts.filter(p => p.subGroup == currentSubgroupForModal.subGroup);
+            }
+            
+            filteredProducts = baseProducts.filter(product => {
+                // ✅ ENHANCED MULTI-KEYWORD SEARCH
+                const smartSearch = (searchTerm, productData) => {
+                    if (!searchTerm) return true;
+                    
+                    // Split search term into individual keywords
+                    const keywords = searchTerm.toLowerCase().split(' ').filter(word => word.length > 0);
+                    if (keywords.length === 0) return true;
+                    
+                    // Create searchable text from ALL product fields
+                    const searchableText = [
+                        productData.productId,
+                        productData.shortDescription,
+                        productData.longDescription, 
+                        productData.brand,
+                        productData.subGroupName,
+                        productData.subBrand,
+                        productData.discountGroup
+                    ].join(' ').toLowerCase();
+                    
+                    // ALL keywords must be found (AND logic)
+                    return keywords.every(keyword => searchableText.includes(keyword));
+                };
+                
+                const nameMatch = smartSearch(searchInput, product);
+                const brandMatch = !brandFilter || product.brand === brandFilter;
+                
+                return nameMatch && brandMatch;
+            });
+            
+            renderProductResults();
+        }
+
+        function renderProductResults() {
+            const resultsContainer = document.getElementById('product-results');
+            
+            if (filteredProducts.length === 0) {
+                resultsContainer.innerHTML = `
+                    <div style="text-align: center; padding: 40px; color: #666;">
+                        <p style="font-size: 18px;">📭 No products found</p>
+                        <p>Try adjusting your search filters</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            resultsContainer.innerHTML = filteredProducts.map(product => {
+                const isInQuote = currentQuote.some(item => item.productId === product.productId);
+                return `
+                    <div class="product-item">
+                        <div class="product-info">
+                            <h4>${product.shortDescription}</h4>
+                            <p><strong>${product.productId}</strong> | ${product.brand} | €${product.grossPrice.toFixed(2)}</p>
+                            <p>${product.longDescription}</p>
+                            <p><small><strong>Discount Group:</strong> ${product.discountGroup}</small></p>
+                        </div>
+                        <button class="add-product-btn" 
+                                onclick="addProductToQuote('${product.productId}')"
+                                ${isInQuote ? 'disabled' : ''}>
+                            ${isInQuote ? '✓ Added' : '+ Add to Quote'}
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function addProductToQuote(productId) {
+            const product = products.find(p => p.productId === productId);
+            if (!product) return;
+            
+            // Check if already in quote
+            if (currentQuote.some(item => item.productId === productId)) {
+                showNotification('Product already in quote', 'error');
+                return;
+            }
+            
+            // Store ALL product information including subGroup
+            currentQuote.push({
+                productId: product.productId,
+                name: product.shortDescription,
+                brand: product.brand,
+                discountGroup: product.discountGroup,
+                price: product.grossPrice,
+                quantity: 1,
+                discount: 0,
+                discountAmount: 0,
+                total: product.grossPrice,
+                // ✅ ADD THESE FIELDS:
+                subGroup: product.subGroup,           // This is the key field we need!
+                subGroupName: product.subGroupName,
+                subBrand: product.subBrand,
+                longDescription: product.longDescription
+            });
+            
+            console.log(`Added product ${productId} with subGroup: "${product.subGroup}"`); // Debug log
+            
+            updateCart();
+            renderProductResults(); // Refresh to show "Added" state
+            showNotification(`${product.shortDescription} added to quote`, 'success');
+        }
+
+        function renderCustomers() {
+            const typesGrid = document.getElementById('customer-types-grid');
+            const infoDiv = document.getElementById('eligible-customers-info');
+            
+            if (!selectedDAS || currentQuote.length === 0) {
+                infoDiv.innerHTML = `
+                    <div class="access-denied">
+                        <h3>⚠️ Please select products first</h3>
+                        <p>Customer filtering is based on selected products.</p>
+                    </div>
+                `;
+                typesGrid.innerHTML = '';
+                return;
+            }
+            
+            const eligibleCustomers = getEligibleCustomers(selectedDAS);
+            
+            if (eligibleCustomers.length === 0) {
+                infoDiv.innerHTML = `
+                    <div class="access-denied">
+                        <h3>❌ No Eligible Customers</h3>
+                        <p>No customers have access to products from ${selectedDAS.name}.</p>
+                    </div>
+                `;
+                typesGrid.innerHTML = '';
+                return;
+            }
+            
+            infoDiv.innerHTML = `
+                <div class="selected-customer-info">
+                    <h3>✅ ${eligibleCustomers.length} Eligible Customers for ${selectedDAS.name}</h3>
+                    <p>Search directly above or browse by customer type below.</p>
+                </div>
+            `;
+            
+            // Group eligible customers by type
+            const customersByType = {};
+            eligibleCustomers.forEach(customer => {
+                if (!customersByType[customer.accountType]) {
+                    customersByType[customer.accountType] = [];
+                }
+                customersByType[customer.accountType].push(customer);
+            });
+            
+            // Create customer type tiles
+            const customerTypeIcons = {
+                'System Integrator': '🏗️',
+                'Install Partner': '🔧',
+                'End User': '🏢',
+                'Facility Manager': '🏛️',
+                'Frame Partner': '⭐'
+            };
+            
+            typesGrid.innerHTML = Object.keys(customersByType).map(type => {
+                const count = customersByType[type].length;
+                const icon = customerTypeIcons[type] || '👥';
+                return `
+                    <div class="customer-type-card" onclick="openCustomerModal('${type}')">
+                        <span class="customer-type-icon">${icon}</span>
+                        <h4>${type}</h4>
+                        <p>Browse customers by type</p>
+                        <span class="customer-type-count">${count} customers</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function searchCustomerDirectly() {
+            const searchTerm = document.getElementById('direct-customer-search').value.toLowerCase();
+            const resultsDiv = document.getElementById('direct-search-results');
+            
+            if (searchTerm.length < 2) {
+                resultsDiv.style.display = 'none';
+                return;
+            }
+            
+            if (!selectedDAS || currentQuote.length === 0) {
+                resultsDiv.innerHTML = `
+                    <div class="access-denied">
+                        <h3>⚠️ Please select products first</h3>
+                        <p>Customer search is based on selected products.</p>
+                    </div>
+                `;
+                resultsDiv.style.display = 'block';
+                return;
+            }
+            
+            const eligibleCustomers = getEligibleCustomers(selectedDAS);
+            const matchingCustomers = eligibleCustomers.filter(customer => 
+                customer.account.toLowerCase().includes(searchTerm) ||
+                customer.contact.toLowerCase().includes(searchTerm)
+            );
+            
+            if (matchingCustomers.length === 0) {
+                resultsDiv.innerHTML = `
+                    <div style="padding: 20px; text-align: center; color: #666;">
+                        <p>No eligible customers found matching "${searchTerm}"</p>
+                    </div>
+                `;
+            } else {
+                resultsDiv.innerHTML = `
+                    <div style="background: white; border: 2px solid #3498db; border-radius: 10px; padding: 15px; margin: 10px 0;">
+                        <h4>🔍 Search Results (${matchingCustomers.length} found):</h4>
+                        ${matchingCustomers.map(customer => `
+                            <div class="customer-item" style="border: 1px solid #e9ecef; margin: 5px 0; border-radius: 5px;">
+                                <div class="customer-info">
+                                    <h4>${customer.account}</h4>
+                                    <p><strong>Contact:</strong> ${customer.contact}</p>
+                                    <p><strong>Type:</strong> ${customer.accountType} | <strong>Discount Group:</strong> ${customer.discountGroup}</p>
+                                </div>
+                                <button class="select-customer-btn" onclick="selectCustomer(${customer.customerId})">
+                                    Select Customer
+                                </button>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+            
+            resultsDiv.style.display = 'block';
+        }
+
+        function openCustomerModal(customerType) {
+            if (!selectedDAS || currentQuote.length === 0) {
+                showNotification('Please select products first', 'error');
+                return;
+            }
+            
+            currentCustomerType = customerType;
+            const eligibleCustomers = getEligibleCustomers(selectedDAS);
+            const customersOfType = eligibleCustomers.filter(c => c.accountType === customerType);
+            
+            const customerTypeIcons = {
+                'System Integrator': '🏗️',
+                'Install Partner': '🔧',
+                'End User': '🏢',
+                'Facility Manager': '🏛️',
+                'Frame Partner': '⭐'
+            };
+            
+            const icon = customerTypeIcons[customerType] || '👥';
+            document.getElementById('customer-modal-title').textContent = `${icon} ${customerType} Customers`;
+            document.getElementById('customer-search-modal').classList.add('show');
+            
+            // Populate discount group dropdown
+            const discountGroups = [...new Set(customersOfType.map(c => c.discountGroup))];
+            const discountSelect = document.getElementById('search-discount-group');
+            discountSelect.innerHTML = '<option value="">All Discount Groups</option>' + 
+                discountGroups.map(group => `<option value="${group}">${group}</option>`).join('');
+            
+            // Reset filters
+            document.getElementById('search-customer-name').value = '';
+            document.getElementById('search-contact').value = '';
+            discountSelect.value = '';
+            
+            // Show all customers of this type
+            filteredCustomers = customersOfType;
+            renderCustomerResults();
+            
+            // Setup search listeners  
+            setupCustomerSearchFilters();
+        }
+
+        function closeCustomerModal() {
+            document.getElementById('customer-search-modal').classList.remove('show');
+            currentCustomerType = null;
+        }
+
+        function setupCustomerSearchFilters() {
+            ['search-customer-name', 'search-contact', 'search-discount-group'].forEach(id => {
+                const element = document.getElementById(id);
+                element.removeEventListener('input', filterCustomers); // Remove existing listener
+                element.addEventListener('input', filterCustomers);
+            });
+        }
+
+        function filterCustomers() {
+            if (!currentCustomerType || !selectedDAS) return;
+            
+            const nameFilter = document.getElementById('search-customer-name').value.toLowerCase();
+            const contactFilter = document.getElementById('search-contact').value.toLowerCase();
+            const discountGroupFilter = document.getElementById('search-discount-group').value;
+            
+            const eligibleCustomers = getEligibleCustomers(selectedDAS);
+            const customersOfType = eligibleCustomers.filter(c => c.accountType === currentCustomerType);
+            
+            filteredCustomers = customersOfType.filter(customer => {
+                const nameMatch = !nameFilter || customer.account.toLowerCase().includes(nameFilter);
+                const contactMatch = !contactFilter || customer.contact.toLowerCase().includes(contactFilter);
+                const discountGroupMatch = !discountGroupFilter || customer.discountGroup === discountGroupFilter;
+                
+                return nameMatch && contactMatch && discountGroupMatch;
+            });
+            
+            renderCustomerResults();
+        }
+
+        function renderCustomerResults() {
+            const resultsContainer = document.getElementById('customer-results');
+            
+            if (filteredCustomers.length === 0) {
+                resultsContainer.innerHTML = `
+                    <div style="text-align: center; padding: 40px; color: #666;">
+                        <p style="font-size: 18px;">👥 No customers found</p>
+                        <p>Try adjusting your search filters</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            resultsContainer.innerHTML = filteredCustomers.map(customer => {
+                const isSelected = selectedCustomer && selectedCustomer.customerId === customer.customerId;
+                return `
+                    <div class="customer-item">
+                        <div class="customer-info">
+                            <h4>${customer.account}</h4>
+                            <p><strong>Contact:</strong> ${customer.contact}</p>
+                            <p><strong>Type:</strong> ${customer.accountType}</p>
+                            <p><strong>Discount Group:</strong> ${customer.discountGroup}</p>
+                        </div>
+                        <button class="select-customer-btn" 
+                                onclick="selectSpecificCustomer(${customer.customerId})"
+                                ${isSelected ? 'style="background: #27ae60;"' : ''}>
+                            ${isSelected ? '✓ Selected' : 'Select Customer'}
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function selectCustomer(customerId) {
+            // This function is used for direct selection (like from search results)
+            const customer = customers.find(c => c.customerId === customerId);
+            if (!customer) return;
+            
+            selectedCustomer = customer;
+            showNotification(`Selected ${customer.account}`, 'success');
+            updateCustomerSelection();
+            
+            // Hide direct search results if visible
+            const directResults = document.getElementById('direct-search-results');
+            if (directResults.style.display === 'block') {
+                directResults.style.display = 'none';
+                document.getElementById('direct-customer-search').value = '';
+            }
+        }
+
+        function selectSpecificCustomer(customerId) {
+            // This function is used from modal customer selection
+            const customer = filteredCustomers.find(c => c.customerId === customerId) || 
+                            customers.find(c => c.customerId === customerId);
+            if (!customer) return;
+            
+            selectedCustomer = customer;
+            renderCustomerResults(); // Refresh to show selected state if in modal
+            showNotification(`Selected ${customer.account}`, 'success');
+            updateCustomerSelection();
+        }
+
+        function updateCustomerSelection() {
+            // Update visual feedback for customer type tiles
+            document.querySelectorAll('.customer-type-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            
+            if (selectedCustomer) {
+                const customerTypeCards = document.querySelectorAll('.customer-type-card');
+                customerTypeCards.forEach(card => {
+                    if (card.textContent.includes(selectedCustomer.accountType)) {
+                        card.classList.add('selected');
+                    }
+                });
+            }
+        }
+
+        function updateQuantity(productId, change) {
+            const item = currentQuote.find(item => item.productId === productId);
+            if (item) {
+                item.quantity = Math.max(1, item.quantity + change);
+                item.total = item.price * item.quantity;
+                updateCart();
+                
+                // If we're on step 3, update the quantity section display
+                const step3 = document.getElementById('step-3');
+                if (step3.classList.contains('active')) {
+                    renderQuantitySection();
+                }
+                
+                if (selectedCustomer) {
+                    applyDiscounts();
+                }
+            }
+        }
+
+        function updateCart() {
+            const cartItems = document.getElementById('cart-items');
+            const cartSummary = document.getElementById('cart-summary');
+
+            if (currentQuote.length === 0) {
+                cartItems.innerHTML = '<p style="color: #666; text-align: center; padding: 20px;">No items selected</p>';
+                cartSummary.innerHTML = '';
+                return;
+            }
+
+            cartItems.innerHTML = currentQuote.map(item => `
+                <div class="cart-item">
+                    <div>
+                        <strong>${item.name}</strong><br>
+                        <small>${item.productId} | ${item.brand} | €${item.price.toFixed(2)}</small>
+                    </div>
+                    <div class="quantity-control">
+                        <button class="quantity-btn" onclick="updateQuantity('${item.productId}', -1)">-</button>
+                        <span>${item.quantity}</span>
+                        <button class="quantity-btn" onclick="updateQuantity('${item.productId}', 1)">+</button>
+                    </div>
+                </div>
+            `).join('');
+
+            const total = currentQuote.reduce((sum, item) => sum + item.total, 0);
+            cartSummary.innerHTML = `
+                <div style="border-top: 2px solid #e9ecef; padding-top: 15px; margin-top: 15px;">
+                    <strong>Total: €${total.toFixed(2)}</strong>
+                </div>
+            `;
+        }
+
+        function applyDiscounts() {
+            if (!selectedCustomer) return;
+
+            currentQuote.forEach(item => {
+                const product = products.find(p => p.productId === item.productId);
+                const discountPercent = getDiscountForProduct(product, selectedCustomer);
+                item.discount = discountPercent;
+                item.discountAmount = (item.price * item.quantity) * (discountPercent / 100);
+                item.total = (item.price * item.quantity) - item.discountAmount;
+            });
+
+            updateDiscountTable();
+            updateQuoteSummary();
+        }
+
+        function toggleProjectDiscount() {
+            const checkbox = document.getElementById('customer-lead-checkbox');
+            const controls = document.getElementById('project-discount-controls');
+            
+            projectDiscount.customerLead = checkbox.checked;
+            
+            if (checkbox.checked) {
+                controls.classList.add('show');
+            } else {
+                controls.classList.remove('show');
+                projectDiscount.percentage = 0;
+                document.getElementById('project-discount-select').value = '0';
+                // Recalculate without project discount
+                applyProjectDiscount();
+            }
+        }
+
+        function applyProjectDiscount() {
+            const select = document.getElementById('project-discount-select');
+            projectDiscount.percentage = parseFloat(select.value);
+            
+            // Check if approval is required
+            const grossTotal = currentQuote.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            const approvalWarning = document.getElementById('approval-warning');
+            
+            if (grossTotal > 25000 && projectDiscount.percentage > 0) {
+                approvalWarning.style.display = 'block';
+            } else {
+                approvalWarning.style.display = 'none';
+            }
+            
+            // Recalculate totals with project discount
+            updateQuoteSummary();
+        }
+
+        function getProjectDiscountAmount() {
+            if (!projectDiscount.customerLead || projectDiscount.percentage === 0) {
+                return 0;
+            }
+            
+            const netTotal = currentQuote.reduce((sum, item) => sum + item.total, 0);
+            return netTotal * (projectDiscount.percentage / 100);
+        }
+
+        function requiresApproval() {
+            const grossTotal = currentQuote.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            return grossTotal > 25000 && projectDiscount.percentage > 0;
+        }
+
+        function updateDiscountTable() {
+            const table = document.getElementById('discount-table');
+            const finalTable = document.getElementById('final-table');
+            
+            const tableHTML = `
+                <thead>
+                    <tr>
+                        <th>Product ID</th>
+                        <th>Product</th>
+                        <th>Qty</th>
+                        <th>Unit Price</th>
+                        <th>Gross</th>
+                        <th>Discount</th>
+                        <th>Net Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${currentQuote.map(item => `
+                        <tr>
+                            <td>${item.productId}</td>
+                            <td>${item.name}<br><small>${item.brand}</small></td>
+                            <td>${item.quantity}</td>
+                            <td>€${item.price.toFixed(2)}</td>
+                            <td>€${(item.price * item.quantity).toFixed(2)}</td>
+                            <td>${item.discount}% (€${item.discountAmount.toFixed(2)})</td>
+                            <td><strong>€${item.total.toFixed(2)}</strong></td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            `;
+            
+            table.innerHTML = tableHTML;
+            finalTable.innerHTML = tableHTML;
+        }
+
+        function updateQuoteSummary() {
+            const grossTotal = currentQuote.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            const totalDiscount = currentQuote.reduce((sum, item) => sum + item.discountAmount, 0);
+            const netTotal = currentQuote.reduce((sum, item) => sum + item.total, 0);
+            
+            // Calculate project discount
+            const projectDiscountAmount = getProjectDiscountAmount();
+            const finalTotal = netTotal - projectDiscountAmount;
+            const needsApproval = requiresApproval();
+
+            let summaryHTML = `
+                <div class="summary-row">
+                    <span>Gross Total:</span>
+                    <span>€${grossTotal.toFixed(2)}</span>
+                </div>
+                <div class="summary-row">
+                    <span>Customer Discounts:</span>
+                    <span>-€${totalDiscount.toFixed(2)}</span>
+                </div>
+                <div class="summary-row">
+                    <span>Net Total:</span>
+                    <span>€${netTotal.toFixed(2)}</span>
+                </div>
+            `;
+
+            if (projectDiscountAmount > 0) {
+                const projectDiscountClass = needsApproval ? 'approval-required' : '';
+                summaryHTML += `
+                    <div class="summary-row">
+                        <span>Project Discount (${projectDiscount.percentage}%):</span>
+                        <span class="${projectDiscountClass}">-€${projectDiscountAmount.toFixed(2)}</span>
+                    </div>
+                `;
+            }
+
+            summaryHTML += `
+                <div class="summary-row total">
+                    <span>Final Total:</span>
+                    <span>€${finalTotal.toFixed(2)}</span>
+                </div>
+            `;
+
+            document.getElementById('quote-summary').innerHTML = summaryHTML;
+            document.getElementById('final-summary').innerHTML = summaryHTML;
+        }
+
+        function renderQuantitySection() {
+            const section = document.getElementById('quantity-section');
+            section.innerHTML = currentQuote.map(item => `
+                <div style="background: white; padding: 20px; margin: 10px 0; border-radius: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <h4>${item.name}</h4>
+                            <p>${item.productId} | €${item.price.toFixed(2)} each</p>
+                        </div>
+                        <div class="quantity-control">
+                            <button class="quantity-btn" onclick="updateQuantity('${item.productId}', -1)">-</button>
+                            <span style="margin: 0 15px; font-size: 18px; font-weight: bold;">${item.quantity}</span>
+                            <button class="quantity-btn" onclick="updateQuantity('${item.productId}', 1)">+</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function nextStep(step) {
+            if (step === 2) {
+                if (!selectedDAS) {
+                    showNotification('Please select a DAS solution first', 'error');
+                    return;
+                }
+                renderProductSubgroups();
+            }
+            
+            if (step === 3) {
+                if (currentQuote.length === 0) {
+                    showNotification('Please select at least one product', 'error');
+                    return;
+                }
+                renderQuantitySection();
+            }
+            
+            if (step === 4) {
+                renderCustomers();
+            }
+            
+            if (step === 5) {
+                if (!selectedCustomer) {
+                    showNotification('Please select a customer', 'error');
+                    return;
+                }
+                applyDiscounts();
+                
+                // Show selected customer info in step 5
+                const step5Section = document.getElementById('step-5');
+                const existingInfo = step5Section.querySelector('.selected-customer-info');
+                if (existingInfo) {
+                    existingInfo.remove();
+                }
+                
+                const selectedCustomerDiv = document.createElement('div');
+                selectedCustomerDiv.className = 'selected-customer-info';
+                selectedCustomerDiv.innerHTML = `
+                    <h3>✅ Selected Customer: ${selectedCustomer.account}</h3>
+                    <p><strong>Contact:</strong> ${selectedCustomer.contact} | <strong>Type:</strong> ${selectedCustomer.accountType}</p>
+                    <p><strong>Discount Group:</strong> ${selectedCustomer.discountGroup}</p>
+                `;
+                
+                const table = step5Section.querySelector('table');
+                if (table) {
+                    step5Section.insertBefore(selectedCustomerDiv, table);
+                }
+            }
+
+            // Update active step
+            document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+            const targetStep = document.querySelector(`[data-step="${step}"]`);
+            if (targetStep) {
+                targetStep.classList.add('active');
+            }
+
+            // Show correct section
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            const targetSection = document.getElementById(`step-${step}`);
+            if (targetSection) {
+                targetSection.classList.add('active');
+            }
+        }
+
+        async function generateQuotePDF() {
+            console.log('🔵 Print Quote button clicked');
+            
+            try {
+                // Prepare quote data with project discount info
+                const quoteData = {
+                    quoteName: document.getElementById('quote-name').value || 'DAS Quote',
+                    notes: document.getElementById('quote-notes').value || '',
+                    selectedDAS: selectedDAS,
+                    projectName: selectedDAS ? selectedDAS.name : 'Project Name',
+                    projectDiscount: projectDiscount
+                };
+                
+                // Prepare customer data
+                const customerData = {
+                    name: selectedCustomer ? selectedCustomer.account : '[Customer Name]',
+                    contact: selectedCustomer ? selectedCustomer.contact : '[Contact Person]',
+                    address: '[Customer Address]',
+                    city: '[City]',
+                    country: '[Country]',
+                    discountGroup: selectedCustomer ? selectedCustomer.discountGroup : ''
+                };
+                
+                // Prepare product lines with ALL PRODUCT INFORMATION including subgroups
+                const productLines = currentQuote.map(item => {
+                    // First try to use stored subGroup, then fallback to lookup
+                    let subGroup = item.subGroup;
+                    
+                    // If no stored subGroup, try to find it from full product data
+                    if (!subGroup) {
+                        const fullProduct = products.find(p => p.productId === item.productId);
+                        subGroup = fullProduct?.subGroup;
+                    }
+                    
+                    console.log(`Product ${item.productId} subGroup: "${subGroup}"`); // Debug log
+                    
+                    return {
+                        productId: item.productId,
+                        name: item.name,
+                        description: item.name,
+                        brand: item.brand,
+                        quantity: item.quantity,
+                        grossPrice: item.price,
+                        discountGroup: item.discountGroup,
+                        discount: item.discount || 0,
+                        discountAmount: item.discountAmount || 0,
+                        total: item.total || (item.price * item.quantity),
+                        // ✅ Use stored or looked-up subgroup
+                        subGroup: subGroup || 'Other Products',
+                        subGroupName: item.subGroupName || '',
+                        subBrand: item.subBrand || '',
+                        longDescription: item.longDescription || item.name
+                    };
+                });
+                
+                console.log('📊 Generating PDF with product subgroups:', productLines.map(p => ({id: p.productId, subGroup: p.subGroup})));
+                
+                // Generate the PDF
+                const pdf = await QuotePDFGenerator.generate(quoteData, customerData, productLines);
+                
+                // Download the PDF
+                const filename = `${quoteData.quoteName.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.pdf`;
+                pdf.save(filename);
+                
+                console.log('✅ PDF downloaded successfully');
+                showNotification('Quote PDF generated successfully!', 'success');
+                
+            } catch (error) {
+                console.error('❌ Error generating PDF:', error);
+                showNotification('Error generating PDF: ' + error.message, 'error');
+            }
+        }
+
+        function clearQuote() {
+            currentQuote = [];
+            selectedCustomer = null;
+            selectedDAS = null;
+            selectedSubgroup = null;
+            currentSubgroupForModal = null;
+            currentCustomerType = null;
+            filteredProducts = [];
+            filteredCustomers = [];
+            projectDiscount = {
+                customerLead: false,
+                percentage: 0
+            };
+            updateCart();
+            
+            // Clear project discount controls
+            document.getElementById('customer-lead-checkbox').checked = false;
+            document.getElementById('project-discount-select').value = '0';
+            document.getElementById('project-discount-controls').classList.remove('show');
+            document.getElementById('approval-warning').style.display = 'none';
+            
+            // Clear selections
+            document.querySelectorAll('.selected').forEach(el => el.classList.remove('selected'));
+            
+            // Hide direct search results
+            const directResults = document.getElementById('direct-search-results');
+            if (directResults) {
+                directResults.style.display = 'none';
+                document.getElementById('direct-customer-search').value = '';
+            }
+            
+            // Close any open modals
+            document.getElementById('product-search-modal').classList.remove('show');
+            document.getElementById('customer-search-modal').classList.remove('show');
+            
+            showNotification('Quote cleared', 'success');
+        }
+
+        function exportQuote() {
+            const quoteName = document.getElementById('quote-name').value || 'DAS_Quote';
+            const notes = document.getElementById('quote-notes').value || '';
+            
+            let csvContent = "data:text/csv;charset=utf-8,";
+            csvContent += `Quote Name: ${quoteName}\n`;
+            csvContent += `DAS Solution: ${selectedDAS ? selectedDAS.name : 'Not selected'}\n`;
+            csvContent += `Customer: ${selectedCustomer ? selectedCustomer.account : 'Not selected'}\n`;
+            csvContent += `Contact: ${selectedCustomer ? selectedCustomer.contact : 'Not selected'}\n`;
+            csvContent += `Date: ${new Date().toLocaleDateString()}\n`;
+            if (notes) csvContent += `Notes: ${notes}\n`;
+            
+            // Add project discount info
+            if (projectDiscount.customerLead && projectDiscount.percentage > 0) {
+                csvContent += `Project Discount: ${projectDiscount.percentage}% (Customer Lead)\n`;
+                if (requiresApproval()) {
+                    csvContent += `Approval Required: YES (Order > €25000)\n`;
+                }
+            }
+            
+            csvContent += "\n";
+            
+            csvContent += "Product ID,Product Name,Brand,Quantity,Unit Price,Gross Total,Customer Discount %,Customer Discount Amount,Net Total\n";
+            
+            currentQuote.forEach(item => {
+                csvContent += `${item.productId},"${item.name}",${item.brand},${item.quantity},${item.price.toFixed(2)},${(item.price * item.quantity).toFixed(2)},${item.discount}%,${item.discountAmount.toFixed(2)},${item.total.toFixed(2)}\n`;
+            });
+            
+            // Add summary
+            const grossTotal = currentQuote.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            const totalDiscount = currentQuote.reduce((sum, item) => sum + item.discountAmount, 0);
+            const netTotal = currentQuote.reduce((sum, item) => sum + item.total, 0);
+            const projectDiscountAmount = getProjectDiscountAmount();
+            const finalTotal = netTotal - projectDiscountAmount;
+            
+            csvContent += "\nSUMMARY\n";
+            csvContent += `Gross Total,${grossTotal.toFixed(2)}\n`;
+            csvContent += `Customer Discounts,-${totalDiscount.toFixed(2)}\n`;
+            csvContent += `Net Total,${netTotal.toFixed(2)}\n`;
+            if (projectDiscountAmount > 0) {
+                csvContent += `Project Discount (${projectDiscount.percentage}%),-${projectDiscountAmount.toFixed(2)}\n`;
+            }
+            csvContent += `Final Total,${finalTotal.toFixed(2)}\n`;
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `${quoteName.replace(/\s+/g, '_')}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            showNotification('Quote exported successfully!', 'success');
+        }
+
+        
+
+        function showNotification(message, type) {
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => notification.classList.add('show'), 100);
+            setTimeout(() => {
+                notification.classList.remove('show');
+                setTimeout(() => document.body.removeChild(notification), 300);
+            }, 3000);
+        }
+
+        // ===== APPLICATION STARTUP =====
+        // Load data when page loads
+        window.addEventListener('DOMContentLoaded', loadData);
+    </script>
+</body>
+</html>

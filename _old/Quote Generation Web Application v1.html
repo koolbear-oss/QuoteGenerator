@@ -1,0 +1,1601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quote Generation System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50, #3498db);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .workflow-steps {
+            display: flex;
+            justify-content: space-around;
+            background: #f8f9fa;
+            padding: 20px;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .step {
+            text-align: center;
+            padding: 15px;
+            border-radius: 10px;
+            background: white;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            min-width: 120px;
+        }
+
+        .step.active {
+            background: #3498db;
+            color: white;
+            transform: translateY(-5px);
+        }
+
+        .step-number {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: #3498db;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 10px;
+            font-weight: bold;
+        }
+
+        .step.active .step-number {
+            background: white;
+            color: #3498db;
+        }
+
+        .main-content {
+            display: flex;
+            min-height: 600px;
+        }
+
+        .sidebar {
+            width: 300px;
+            background: #f8f9fa;
+            padding: 20px;
+            border-right: 2px solid #e9ecef;
+        }
+
+        .content-area {
+            flex: 1;
+            padding: 30px;
+        }
+
+        .section {
+            display: none;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .product-grid, .customer-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .product-card, .customer-card {
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .product-card:hover, .customer-card:hover {
+            border-color: #3498db;
+            transform: translateY(-3px);
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+        }
+
+        .product-card.selected, .customer-card.selected {
+            border-color: #27ae60;
+            background: #d5f4e6;
+        }
+
+        .btn {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            margin: 5px;
+        }
+
+        .btn:hover {
+            background: #2980b9;
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: #27ae60;
+        }
+
+        .btn-success:hover {
+            background: #229954;
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+        }
+
+        .btn-danger:hover {
+            background: #c0392b;
+        }
+
+        .quote-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .quote-table th {
+            background: #34495e;
+            color: white;
+            padding: 15px;
+            text-align: left;
+        }
+
+        .quote-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .quote-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .quote-summary {
+            background: #2c3e50;
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 10px 0;
+            font-size: 18px;
+        }
+
+        .summary-row.total {
+            border-top: 2px solid white;
+            padding-top: 15px;
+            font-weight: bold;
+            font-size: 22px;
+        }
+
+        .input-group {
+            margin: 15px 0;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+            color: #2c3e50;
+        }
+
+        .input-group input, .input-group select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+
+        .input-group input:focus, .input-group select:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            border-radius: 8px;
+            color: white;
+            font-weight: 500;
+            z-index: 1000;
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .notification.success {
+            background: #27ae60;
+        }
+
+        .notification.error {
+            background: #e74c3c;
+        }
+
+        .quote-cart {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .cart-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .cart-item:last-child {
+            border-bottom: none;
+        }
+
+        .quantity-control {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .quantity-btn {
+            width: 30px;
+            height: 30px;
+            border: none;
+            background: #3498db;
+            color: white;
+            border-radius: 50%;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .product-search-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            z-index: 2000;
+        }
+
+        .product-search-modal.show {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            max-width: 900px;
+            width: 90%;
+            max-height: 80%;
+            overflow-y: auto;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.3);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .close-btn {
+            background: #e74c3c;
+            color: white;
+            border: none;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        .close-btn:hover {
+            background: #c0392b;
+        }
+
+        .search-filters {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .product-results {
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid #e9ecef;
+            border-radius: 8px;
+        }
+
+        .product-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            border-bottom: 1px solid #e9ecef;
+            transition: background-color 0.2s ease;
+        }
+
+        .product-item:hover {
+            background: #f8f9fa;
+        }
+
+        .product-item:last-child {
+            border-bottom: none;
+        }
+
+        .product-info {
+            flex: 1;
+        }
+
+        .product-info h4 {
+            margin: 0 0 5px 0;
+            color: #2c3e50;
+        }
+
+        .product-info p {
+            margin: 2px 0;
+            color: #666;
+            font-size: 14px;
+        }
+
+        .add-product-btn {
+            background: #27ae60;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background-color 0.2s ease;
+        }
+
+        .add-product-btn:hover {
+            background: #229954;
+        }
+
+        .add-product-btn:disabled {
+            background: #95a5a6;
+            cursor: not-allowed;
+        }
+
+        .subgroup-card {
+            border: 2px solid #e9ecef;
+            border-radius: 15px;
+            padding: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: white;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .subgroup-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(52, 152, 219, 0.1), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .subgroup-card:hover::before {
+            left: 100%;
+        }
+
+        .subgroup-card:hover {
+            border-color: #3498db;
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+
+        .subgroup-card.selected {
+            border-color: #27ae60;
+            background: #d5f4e6;
+        }
+
+        .subgroup-icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+            display: block;
+        }
+
+        .customer-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            border-bottom: 1px solid #e9ecef;
+            transition: background-color 0.2s ease;
+        }
+
+        .customer-item:hover {
+            background: #f8f9fa;
+        }
+
+        .customer-item:last-child {
+            border-bottom: none;
+        }
+
+        .customer-info {
+            flex: 1;
+        }
+
+        .customer-info h4 {
+            margin: 0 0 8px 0;
+            color: #2c3e50;
+            font-size: 18px;
+        }
+
+        .customer-info p {
+            margin: 3px 0;
+            color: #666;
+            font-size: 14px;
+        }
+
+        .customer-info .customer-meta {
+            margin-top: 8px;
+            display: flex;
+            gap: 15px;
+        }
+
+        .customer-info .customer-meta span {
+            background: #e9ecef;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            color: #495057;
+        }
+
+        .select-customer-btn {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background-color 0.2s ease;
+            font-size: 14px;
+        }
+
+        .select-customer-btn:hover {
+            background: #2980b9;
+        }
+
+        .selected-customer-info {
+            background: #d4edda;
+            border: 2px solid #27ae60;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .selected-customer-info h3 {
+            margin: 0 0 10px 0;
+            color: #155724;
+        }
+
+        .selected-customer-info p {
+            margin: 5px 0;
+            color: #155724;
+        }
+
+        .subgroup-count {
+            display: block;
+            margin-top: 10px;
+            font-size: 14px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏢 Quote Generation System</h1>
+            <p>Professional pricing workflow demonstration</p>
+        </div>
+
+        <div class="workflow-steps">
+            <div class="step active" data-step="1">
+                <div class="step-number">1</div>
+                <div>Choose DAS Solution</div>
+            </div>
+            <div class="step" data-step="2">
+                <div class="step-number">2</div>
+                <div>Select Products</div>
+            </div>
+            <div class="step" data-step="3">
+                <div class="step-number">3</div>
+                <div>Add Quantities</div>
+            </div>
+            <div class="step" data-step="4">
+                <div class="step-number">4</div>
+                <div>Choose Customer</div>
+            </div>
+            <div class="step" data-step="5">
+                <div class="step-number">5</div>
+                <div>Apply Discounts</div>
+            </div>
+            <div class="step" data-step="6">
+                <div class="step-number">6</div>
+                <div>Export Quote</div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="sidebar">
+                <div class="quote-cart">
+                    <h3>📋 Current Quote</h3>
+                    <div id="cart-items"></div>
+                    <div id="cart-summary"></div>
+                    <button class="btn btn-danger" onclick="clearQuote()" style="width: 100%; margin-top: 15px;">
+                        🗑️ Clear Quote
+                    </button>
+                </div>
+            </div>
+
+            <div class="content-area">
+                <!-- Step 1: Choose DAS Solution -->
+                <div id="step-1" class="section active">
+                    <h2>🚀 Choose DAS Solution</h2>
+                    <p>Select the Digital Access Solution for this quote:</p>
+                    <div class="product-grid" id="das-solution-grid"></div>
+                    <button class="btn btn-success" onclick="nextStep(2)">Continue to Products →</button>
+                </div>
+
+                <!-- Step 2: Select Products -->
+                <div id="step-2" class="section">
+                    <h2>📦 Select Product Categories</h2>
+                    <p>Choose a product category to browse and add items:</p>
+                    <div id="selected-solution-info"></div>
+                    <div class="product-grid" id="subgroup-grid"></div>
+                    <button class="btn" onclick="nextStep(1)">← Back to DAS Solutions</button>
+                    <button class="btn btn-success" onclick="nextStep(3)">Continue to Quantities →</button>
+                </div>
+
+                <!-- Step 3: Add Quantities -->
+                <div id="step-3" class="section">
+                    <h2>📊 Add Quantities</h2>
+                    <p>Adjust quantities for selected products:</p>
+                    <div id="quantity-section"></div>
+                    <div style="margin-top: 20px;">
+                        <button class="btn" onclick="nextStep(2)">← Back to Products</button>
+                        <button class="btn btn-success" onclick="nextStep(4)">Continue to Customer →</button>
+                    </div>
+                </div>
+
+                <!-- Step 4: Choose Customer -->
+                <div id="step-4" class="section">
+                    <h2>🏢 Choose Customer Group</h2>
+                    <p>Select a customer group to browse and choose a specific customer:</p>
+                    <div class="customer-grid" id="customer-group-grid"></div>
+                    <div style="margin-top: 20px;">
+                        <button class="btn" onclick="nextStep(3)">← Back to Quantities</button>
+                        <button class="btn btn-success" onclick="nextStep(5)">Apply Discounts →</button>
+                    </div>
+                </div>
+
+                <!-- Step 5: Apply Discounts -->
+                <div id="step-5" class="section">
+                    <h2>🎯 Apply Discounts</h2>
+                    <p>Discounts have been automatically applied based on customer type:</p>
+                    <table class="quote-table" id="discount-table"></table>
+                    <div class="quote-summary" id="quote-summary"></div>
+                    <div style="margin-top: 20px;">
+                        <button class="btn" onclick="nextStep(4)">← Back to Customer</button>
+                        <button class="btn btn-success" onclick="nextStep(6)">Prepare Export →</button>
+                    </div>
+                </div>
+
+                <!-- Step 6: Export Quote -->
+                <div id="step-6" class="section">
+                    <h2>📤 Export Quote</h2>
+                    <p>Your quote is ready for export:</p>
+                    
+                    <div class="input-group">
+                        <label for="quote-name">Quote Name:</label>
+                        <input type="text" id="quote-name" placeholder="Enter quote name...">
+                    </div>
+                    
+                    <div class="input-group">
+                        <label for="quote-notes">Additional Notes:</label>
+                        <input type="text" id="quote-notes" placeholder="Optional notes...">
+                    </div>
+
+                    <table class="quote-table" id="final-table"></table>
+                    <div class="quote-summary" id="final-summary"></div>
+
+                    <div style="margin-top: 20px;">
+                        <button class="btn" onclick="nextStep(5)">← Back to Review</button>
+                        <button class="btn btn-success" onclick="exportQuote()">📋 Export as CSV</button>
+                        <button class="btn btn-success" onclick="printQuote()">🖨️ Print Quote</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Product Search Modal -->
+        <div id="product-search-modal" class="product-search-modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 id="modal-title">Browse Products</h2>
+                    <button class="close-btn" onclick="closeProductModal()">&times;</button>
+                </div>
+                
+                <div class="search-filters">
+                    <div class="input-group">
+                        <label for="search-article">Article Number:</label>
+                        <input type="text" id="search-article" placeholder="Enter article number...">
+                    </div>
+                    <div class="input-group">
+                        <label for="search-description">Description:</label>
+                        <input type="text" id="search-description" placeholder="Search description...">
+                    </div>
+                    <div class="input-group">
+                        <label for="search-brand">Brand:</label>
+                        <select id="search-brand">
+                            <option value="">All Brands</option>
+                            <option value="ASSA ABLOY">ASSA ABLOY</option>
+                            <option value="HID Global">HID Global</option>
+                            <option value="SUPREMA">SUPREMA</option>
+                            <option value="NXP">NXP</option>
+                            <option value="SECURITRON">SECURITRON</option>
+                            <option value="MEDECO">MEDECO</option>
+                            <option value="IMPINJ">IMPINJ</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="product-results" id="product-results">
+                    <!-- Products will be populated here -->
+                </div>
+                
+                <div style="margin-top: 20px; text-align: center;">
+                    <button class="btn" onclick="closeProductModal()">Close</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Customer Search Modal -->
+        <div id="customer-search-modal" class="product-search-modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 id="customer-modal-title">Browse Customers</h2>
+                    <button class="close-btn" onclick="closeCustomerModal()">&times;</button>
+                </div>
+                
+                <div class="search-filters">
+                    <div class="input-group">
+                        <label for="search-customer-name">Customer Name:</label>
+                        <input type="text" id="search-customer-name" placeholder="Search customer name...">
+                    </div>
+                    <div class="input-group">
+                        <label for="search-contact">Contact Person:</label>
+                        <input type="text" id="search-contact" placeholder="Search contact person...">
+                    </div>
+                    <div class="input-group">
+                        <label for="search-location">Location:</label>
+                        <input type="text" id="search-location" placeholder="Search location...">
+                    </div>
+                </div>
+                
+                <div class="product-results" id="customer-results">
+                    <!-- Customers will be populated here -->
+                </div>
+                
+                <div style="margin-top: 20px; text-align: center;">
+                    <button class="btn" onclick="closeCustomerModal()">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Sample data - expanded product database
+        // DAS Solutions and their specific product subgroups
+        const dasSolutions = [
+            { 
+                id: 'smartair', 
+                name: 'SMARTair', 
+                icon: '📡', 
+                description: 'Wireless access control platform with flexible software setups',
+                targetCustomers: ['System Integrators', 'Install Partners']
+            },
+            { 
+                id: 'aperio', 
+                name: 'Aperio', 
+                icon: '🔋', 
+                description: 'Battery-powered wireless locks for retrofit applications',
+                targetCustomers: ['System Integrators']
+            },
+            { 
+                id: 'access', 
+                name: 'Access', 
+                icon: '🏗️', 
+                description: 'Comprehensive wired access control system',
+                targetCustomers: ['System Integrators', 'Install Partners']
+            },
+            { 
+                id: 'ecliq', 
+                name: 'eCLIQ', 
+                icon: '🗝️', 
+                description: 'Electronic key and cylinder management system',
+                targetCustomers: ['Direct Customers', 'Premium Partners']
+            }
+        ];
+
+        // Product subgroups specific to each DAS solution
+        const productSubgroupsByDAS = {
+            smartair: [
+                { id: 'smartair-software', name: 'Software Setup', icon: '💻', description: 'Choose your SMARTair software configuration', count: 4 },
+                { id: 'smartair-credentials', name: 'Credentials', icon: '💳', description: 'RFID badges, tags, and mobile credentials', count: 12 },
+                { id: 'smartair-cabled-readers', name: 'Cabled Readers', icon: '📱', description: 'Wall readers for doors and elevators', count: 8 },
+                { id: 'smartair-battery-readers', name: 'Battery Readers', icon: '🔋', description: 'Wireless cylinders, escutcheons, and locks', count: 15 },
+                { id: 'smartair-programming', name: 'Programming Devices', icon: '🔄', description: 'Wall and desktop updaters', count: 6 },
+                { id: 'smartair-licenses', name: 'Licenses', icon: '🔑', description: 'Openow mobile credential licenses', count: 3 }
+            ],
+            aperio: [
+                { id: 'aperio-escutchions', name: 'Escutcheons', icon: '🔲', description: 'Battery-powered door escutcheons', count: 8 },
+                { id: 'aperio-knob-cylinders', name: 'Knob Cylinders', icon: '🚪', description: 'Wireless knob cylinders', count: 6 },
+                { id: 'aperio-cabinet-locks', name: 'Cabinet Locks', icon: '🗄️', description: 'Cabinet and drawer locks', count: 4 },
+                { id: 'aperio-handles', name: 'Handles', icon: '🤏', description: 'Wireless door handles', count: 5 },
+                { id: 'aperio-padlocks', name: 'Padlocks', icon: '🔐', description: 'Wireless padlocks', count: 3 }
+            ],
+            access: [
+                { id: 'access-controllers', name: 'Door Controllers', icon: '🎛️', description: 'Wired access control panels', count: 12 },
+                { id: 'access-readers', name: 'Readers', icon: '📱', description: 'Card readers with/without PIN', count: 18 },
+                { id: 'access-licenses', name: 'License Fees', icon: '💰', description: 'Software licensing fees', count: 8 },
+                { id: 'access-cumulus', name: 'Cumulus Integration', icon: '📲', description: 'Bluetooth mobile access components', count: 6 }
+            ],
+            ecliq: [
+                { id: 'ecliq-cylinders', name: 'Cylinders', icon: '🔐', description: 'Electronic cylinders (Euro, Furniture, Cabinet, etc.)', count: 25 },
+                { id: 'ecliq-keys', name: 'Electronic Keys', icon: '🗝️', description: 'Programming and user keys', count: 15 },
+                { id: 'ecliq-updaters', name: 'Updaters', icon: '🔄', description: 'Programming devices and updaters', count: 8 },
+                { id: 'ecliq-software', name: 'Software', icon: '💻', description: 'On-premise, SaaS, and web management', count: 6 },
+                { id: 'ecliq-licenses', name: 'Licenses & Fees', icon: '📋', description: 'Software licenses and annual fees', count: 12 }
+            ]
+        };
+
+        // Expanded product database organized by DAS solution and subgroup
+        const productsByDAS = {
+            smartair: {
+                'smartair-software': [
+                    { article: 'SA-SW-001', name: 'SMARTair Standalone', brand: 'ASSA ABLOY', group: 'PG100', price: 299.99, description: 'Basic standalone software setup' },
+                    { article: 'SA-SW-002', name: 'SMARTair Update On Card', brand: 'ASSA ABLOY', group: 'PG100', price: 499.99, description: 'Update on card software with offline capability' },
+                    { article: 'SA-SW-003', name: 'SMARTair UOC + Openow', brand: 'ASSA ABLOY', group: 'PG100', price: 799.99, description: 'Update on card with mobile integration' },
+                    { article: 'SA-SW-004', name: 'SMARTair Wireless Online + Openow', brand: 'ASSA ABLOY', group: 'PG100', price: 1299.99, description: 'Full wireless online system with mobile' }
+                ],
+                'smartair-credentials': [
+                    { article: 'SA-CR-001', name: 'RFID Badge Standard', brand: 'ASSA ABLOY', group: 'PG300', price: 3.99, description: 'Standard RFID access badge' },
+                    { article: 'SA-CR-002', name: 'RFID Tag Keychain', brand: 'ASSA ABLOY', group: 'PG300', price: 2.99, description: 'Compact RFID keychain tag' },
+                    { article: 'SA-CR-003', name: 'Mobile Credential License', brand: 'ASSA ABLOY', group: 'PG300', price: 15.99, description: 'Openow mobile credential license' }
+                ],
+                'smartair-cabled-readers': [
+                    { article: 'SA-RD-001', name: 'Wall Reader Basic', brand: 'ASSA ABLOY', group: 'PG200', price: 189.99, description: 'Basic wall-mounted reader' },
+                    { article: 'SA-RD-002', name: 'Wall Reader with PIN', brand: 'ASSA ABLOY', group: 'PG200', price: 249.99, description: 'Wall reader with PIN pad' },
+                    { article: 'SA-RD-003', name: 'Elevator Reader', brand: 'ASSA ABLOY', group: 'PG200', price: 299.99, description: 'Specialized elevator access reader' }
+                ]
+            },
+            aperio: {
+                'aperio-escutchions': [
+                    { article: 'AP-ES-001', name: 'Aperio E100 Escutchion', brand: 'ASSA ABLOY', group: 'PG500', price: 189.99, description: 'Standard battery-powered escutchion' },
+                    { article: 'AP-ES-002', name: 'Aperio E200 Weather Resistant', brand: 'ASSA ABLOY', group: 'PG500', price: 249.99, description: 'IP65 rated outdoor escutchion' }
+                ],
+                'aperio-knob-cylinders': [
+                    { article: 'AP-KC-001', name: 'Aperio K100 Knob Cylinder', brand: 'ASSA ABLOY', group: 'PG600', price: 299.99, description: 'Wireless knob cylinder' },
+                    { article: 'AP-KC-002', name: 'Aperio K200 High Security', brand: 'ASSA ABLOY', group: 'PG600', price: 399.99, description: 'High-security knob cylinder' }
+                ]
+            },
+            access: {
+                'access-controllers': [
+                    { article: 'AC-CT-001', name: 'Access P100 Controller', brand: 'ASSA ABLOY', group: 'PG100', price: 599.99, description: 'Single door controller' },
+                    { article: 'AC-CT-002', name: 'Access P400 Controller', brand: 'ASSA ABLOY', group: 'PG100', price: 1299.99, description: '4-door controller with TCP/IP' }
+                ],
+                'access-readers': [
+                    { article: 'AC-RD-001', name: 'Access R100 Reader', brand: 'ASSA ABLOY', group: 'PG200', price: 149.99, description: 'Standard card reader' },
+                    { article: 'AC-RD-002', name: 'Access R200 PIN Reader', brand: 'ASSA ABLOY', group: 'PG200', price: 199.99, description: 'Card reader with PIN pad' }
+                ]
+            },
+            ecliq: {
+                'ecliq-cylinders': [
+                    { article: 'EQ-CY-001', name: 'eCLIQ Euro Profile Cylinder', brand: 'ASSA ABLOY', group: 'PG600', price: 189.99, description: 'Standard European profile cylinder' },
+                    { article: 'EQ-CY-002', name: 'eCLIQ Furniture Cylinder', brand: 'ASSA ABLOY', group: 'PG600', price: 159.99, description: 'Furniture and cabinet cylinder' },
+                    { article: 'EQ-CY-003', name: 'eCLIQ Safe Cylinder', brand: 'ASSA ABLOY', group: 'PG600', price: 299.99, description: 'High-security safe cylinder' }
+                ],
+                'ecliq-keys': [
+                    { article: 'EQ-KY-001', name: 'eCLIQ Basic Key', brand: 'ASSA ABLOY', group: 'PG700', price: 45.99, description: 'Basic electronic key' },
+                    { article: 'EQ-KY-002', name: 'eCLIQ Professional Key', brand: 'ASSA ABLOY', group: 'PG700', price: 89.99, description: 'Professional electronic key with display' },
+                    { article: 'EQ-KY-003', name: 'eCLIQ Programming Key', brand: 'ASSA ABLOY', group: 'PG700', price: 199.99, description: 'Programming and configuration key' }
+                ]
+            }
+        };
+
+        const customerGroups = [
+            { id: 'install', name: 'Install Partners', icon: '🔧', description: 'Professional installation service providers', count: 156, discountGroup: 'INSTALL' },
+            { id: 'sysint', name: 'System Integrators', icon: '🏗️', description: 'Complete system integration specialists', count: 89, discountGroup: 'SYSINT' },
+            { id: 'direct', name: 'Direct Customers', icon: '🏢', description: 'End-user customers and organizations', count: 234, discountGroup: 'DIRECT' },
+            { id: 'premium', name: 'Premium Partners', icon: '⭐', description: 'Top-tier certified partners', count: 67, discountGroup: 'PREMIUM' }
+        ];
+
+        // Expanded customer database with realistic data
+        const customers = {
+            install: [
+                { id: 1001, name: 'SecureTech Installation Services', contact: 'John Smith', location: 'Brussels, BE', group: 'INSTALL', projects: 45 },
+                { id: 1002, name: 'Access Pro Installers', contact: 'Maria Garcia', location: 'Antwerp, BE', group: 'INSTALL', projects: 62 },
+                { id: 1003, name: 'Digital Security Solutions', contact: 'Peter Johnson', location: 'Ghent, BE', group: 'INSTALL', projects: 38 },
+                { id: 1004, name: 'Smart Access Belgium', contact: 'Sophie Dubois', location: 'Liège, BE', group: 'INSTALL', projects: 29 },
+                { id: 1005, name: 'Professional Lock Systems', contact: 'Marc Janssen', location: 'Bruges, BE', group: 'INSTALL', projects: 51 }
+            ],
+            sysint: [
+                { id: 2001, name: 'Integrated Security Systems NV', contact: 'David Williams', location: 'Brussels, BE', group: 'SYSINT', projects: 78 },
+                { id: 2002, name: 'TechFlow Integration', contact: 'Anna Larsson', location: 'Leuven, BE', group: 'SYSINT', projects: 95 },
+                { id: 2003, name: 'Advanced Access Control', contact: 'Robert Chen', location: 'Hasselt, BE', group: 'SYSINT', projects: 67 },
+                { id: 2004, name: 'Complete Security Partners', contact: 'Lisa Anderson', location: 'Mechelen, BE', group: 'SYSINT', projects: 84 },
+                { id: 2005, name: 'Enterprise Access Solutions', contact: 'Thomas Mueller', location: 'Ostend, BE', group: 'SYSINT', projects: 42 }
+            ],
+            direct: [
+                { id: 3001, name: 'University of Brussels', contact: 'Dr. Sarah Wilson', location: 'Brussels, BE', group: 'DIRECT', sector: 'Education' },
+                { id: 3002, name: 'Belgian National Bank', contact: 'François Moreau', location: 'Brussels, BE', group: 'DIRECT', sector: 'Banking' },
+                { id: 3003, name: 'Ghent Medical Center', contact: 'Dr. Emma Van Der Berg', location: 'Ghent, BE', group: 'DIRECT', sector: 'Healthcare' },
+                { id: 3004, name: 'Antwerp Port Authority', contact: 'Jan Peeters', location: 'Antwerp, BE', group: 'DIRECT', sector: 'Transportation' },
+                { id: 3005, name: 'Federal Government Building', contact: 'Marie Dupont', location: 'Brussels, BE', group: 'DIRECT', sector: 'Government' }
+            ],
+            premium: [
+                { id: 4001, name: 'Elite Security Partners BVBA', contact: 'Alexander De Vries', location: 'Brussels, BE', group: 'PREMIUM', certification: 'Platinum' },
+                { id: 4002, name: 'Premier Access Solutions', contact: 'Catherine Laurent', location: 'Antwerp, BE', group: 'PREMIUM', certification: 'Gold' },
+                { id: 4003, name: 'Apex Integration Services', contact: 'Michael Van Houten', location: 'Leuven, BE', group: 'PREMIUM', certification: 'Platinum' },
+                { id: 4004, name: 'Supreme Security Systems', contact: 'Elena Rossi', location: 'Ghent, BE', group: 'PREMIUM', certification: 'Gold' }
+            ]
+        };
+
+        const discounts = {
+            'INSTALL': { 'PG100': 30, 'PG200': 40, 'PG300': 20, 'PG400': 25, 'PG500': 15, 'PG600': 35, 'PG700': 30 },
+            'SYSINT': { 'PG100': 40, 'PG200': 30, 'PG300': 25, 'PG400': 35, 'PG500': 20, 'PG600': 45, 'PG700': 35 },
+            'DIRECT': { 'PG100': 10, 'PG200': 15, 'PG300': 5, 'PG400': 12, 'PG500': 8, 'PG600': 18, 'PG700': 10 },
+            'PREMIUM': { 'PG100': 45, 'PG200': 50, 'PG300': 35, 'PG400': 40, 'PG500': 30, 'PG600': 55, 'PG700': 45 }
+        };
+
+        let currentQuote = [];
+        let selectedCustomer = null;
+        let selectedDAS = null;
+        let currentSubgroup = null;
+        let currentCustomerGroup = null;
+        let filteredProducts = [];
+        let filteredCustomers = [];
+
+        // Initialize the application
+        function init() {
+            console.log('Initializing application...');
+            console.log('DAS Solutions:', dasSolutions);
+            renderDASolutions();
+            renderCustomerGroups();
+            updateCart();
+            setupSearchFilters();
+            setupCustomerSearchFilters();
+        }
+
+        function renderDASolutions() {
+            console.log('Rendering DAS Solutions...');
+            const grid = document.getElementById('das-solution-grid');
+            if (!grid) {
+                console.error('DAS solution grid not found!');
+                return;
+            }
+            
+            grid.innerHTML = dasSolutions.map((solution, index) => 
+                `<div class="subgroup-card" data-solution-id="${solution.id}" data-index="${index}">
+                    <span class="subgroup-icon">${solution.icon}</span>
+                    <h4>${solution.name}</h4>
+                    <p>${solution.description}</p>
+                    <div style="margin-top: 10px; font-size: 12px; color: #666;">
+                        <strong>Target:</strong> ${solution.targetCustomers.join(', ')}
+                    </div>
+                </div>`
+            ).join('');
+            
+            // Add event listeners after rendering
+            grid.querySelectorAll('.subgroup-card').forEach(card => {
+                card.addEventListener('click', function() {
+                    const solutionId = this.getAttribute('data-solution-id');
+                    selectDASolution(solutionId);
+                });
+            });
+            
+            console.log('DAS Solutions rendered');
+        }
+
+        function selectDASolution(solutionId) {
+            console.log('selectDASolution called with:', solutionId);
+            
+            selectedDAS = dasSolutions.find(das => das.id === solutionId);
+            console.log('Selected DAS:', selectedDAS);
+            
+            if (!selectedDAS) {
+                console.error('DAS solution not found for ID:', solutionId);
+                showNotification('Error selecting DAS solution', 'error');
+                return;
+            }
+            
+            // Update visual selection
+            document.querySelectorAll('#das-solution-grid .subgroup-card').forEach((card, index) => {
+                const isSelected = dasSolutions[index].id === solutionId;
+                card.classList.toggle('selected', isSelected);
+            });
+            
+            showNotification(`Selected ${selectedDAS.name}`, 'success');
+        }
+
+        function renderSubgroups() {
+            if (!selectedDAS) return;
+            
+            const grid = document.getElementById('subgroup-grid');
+            const subgroups = productSubgroupsByDAS[selectedDAS.id] || [];
+            
+            // Show selected DAS solution info
+            const infoDiv = document.getElementById('selected-solution-info');
+            infoDiv.innerHTML = `
+                <div class="selected-customer-info">
+                    <h3>✅ Selected DAS Solution: ${selectedDAS.icon} ${selectedDAS.name}</h3>
+                    <p>${selectedDAS.description}</p>
+                </div>
+            `;
+            
+            grid.innerHTML = subgroups.map(subgroup => `
+                <div class="subgroup-card" onclick="openProductModal('${subgroup.id}')">
+                    <span class="subgroup-icon">${subgroup.icon}</span>
+                    <h4>${subgroup.name}</h4>
+                    <p>${subgroup.description}</p>
+                    <span class="subgroup-count">${subgroup.count} products</span>
+                </div>
+            `).join('');
+        }
+
+        function renderCustomerGroups() {
+            const grid = document.getElementById('customer-group-grid');
+            grid.innerHTML = customerGroups.map(group => `
+                <div class="subgroup-card" onclick="openCustomerModal('${group.id}')">
+                    <span class="subgroup-icon">${group.icon}</span>
+                    <h4>${group.name}</h4>
+                    <p>${group.description}</p>
+                    <span class="subgroup-count">${group.count} customers</span>
+                    <div style="margin-top: 10px; font-size: 12px; color: #666;">
+                        <strong>Discount Group:</strong> ${group.discountGroup}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function openCustomerModal(groupId) {
+            currentCustomerGroup = groupId;
+            const group = customerGroups.find(cg => cg.id === groupId);
+            
+            document.getElementById('customer-modal-title').textContent = `${group.icon} ${group.name}`;
+            document.getElementById('customer-search-modal').classList.add('show');
+            
+            // Reset filters
+            document.getElementById('search-customer-name').value = '';
+            document.getElementById('search-contact').value = '';
+            document.getElementById('search-location').value = '';
+            
+            // Show all customers for this group
+            filteredCustomers = customers[groupId] || [];
+            renderCustomerResults();
+        }
+
+        function closeCustomerModal() {
+            document.getElementById('customer-search-modal').classList.remove('show');
+            currentCustomerGroup = null;
+        }
+
+        function setupCustomerSearchFilters() {
+            ['search-customer-name', 'search-contact', 'search-location'].forEach(id => {
+                document.getElementById(id).addEventListener('input', filterCustomers);
+            });
+        }
+
+        function filterCustomers() {
+            if (!currentCustomerGroup) return;
+            
+            const nameFilter = document.getElementById('search-customer-name').value.toLowerCase();
+            const contactFilter = document.getElementById('search-contact').value.toLowerCase();
+            const locationFilter = document.getElementById('search-location').value.toLowerCase();
+            
+            filteredCustomers = (customers[currentCustomerGroup] || []).filter(customer => {
+                const nameMatch = !nameFilter || customer.name.toLowerCase().includes(nameFilter);
+                const contactMatch = !contactFilter || customer.contact.toLowerCase().includes(contactFilter);
+                const locationMatch = !locationFilter || customer.location.toLowerCase().includes(locationFilter);
+                
+                return nameMatch && contactMatch && locationMatch;
+            });
+            
+            renderCustomerResults();
+        }
+
+        function renderCustomerResults() {
+            const resultsContainer = document.getElementById('customer-results');
+            
+            if (filteredCustomers.length === 0) {
+                resultsContainer.innerHTML = `
+                    <div style="text-align: center; padding: 40px; color: #666;">
+                        <p style="font-size: 18px;">👥 No customers found</p>
+                        <p>Try adjusting your search filters</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            resultsContainer.innerHTML = filteredCustomers.map(customer => {
+                const isSelected = selectedCustomer && selectedCustomer.id === customer.id;
+                const extraInfo = customer.projects ? 
+                    `<span>📊 ${customer.projects} projects</span>` : 
+                    customer.sector ? 
+                    `<span>🏛️ ${customer.sector}</span>` : 
+                    customer.certification ? 
+                    `<span>🏆 ${customer.certification}</span>` : '';
+                
+                return `
+                    <div class="customer-item">
+                        <div class="customer-info">
+                            <h4>${customer.name}</h4>
+                            <p><strong>Contact:</strong> ${customer.contact}</p>
+                            <p><strong>Location:</strong> ${customer.location}</p>
+                            <div class="customer-meta">
+                                <span>ID: ${customer.id}</span>
+                                <span>Group: ${customer.group}</span>
+                                ${extraInfo}
+                            </div>
+                        </div>
+                        <button class="select-customer-btn" 
+                                onclick="selectSpecificCustomer(${customer.id})"
+                                ${isSelected ? 'style="background: #27ae60;"' : ''}>
+                            ${isSelected ? '✓ Selected' : 'Select Customer'}
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function selectSpecificCustomer(customerId) {
+            const customer = filteredCustomers.find(c => c.id === customerId);
+            if (!customer) return;
+            
+            selectedCustomer = customer;
+            renderCustomerResults(); // Refresh to show selected state
+            showNotification(`Selected ${customer.name}`, 'success');
+            
+            // Update the main customer selection display
+            updateCustomerSelection();
+        }
+
+        function updateCustomerSelection() {
+            // Add visual feedback to show selected customer group
+            document.querySelectorAll('#customer-group-grid .subgroup-card').forEach((card, index) => {
+                const group = customerGroups[index];
+                const isSelected = selectedCustomer && selectedCustomer.group === group.discountGroup;
+                card.classList.toggle('selected', isSelected);
+            });
+        }
+
+        function openProductModal(subgroupId) {
+            if (!selectedDAS) {
+                showNotification('Please select a DAS solution first', 'error');
+                return;
+            }
+            
+            currentSubgroup = subgroupId;
+            const subgroups = productSubgroupsByDAS[selectedDAS.id] || [];
+            const subgroup = subgroups.find(sg => sg.id === subgroupId);
+            
+            if (!subgroup) {
+                showNotification('Product group not found', 'error');
+                return;
+            }
+            
+            document.getElementById('modal-title').textContent = `${subgroup.icon} ${subgroup.name}`;
+            document.getElementById('product-search-modal').classList.add('show');
+            
+            // Reset filters
+            document.getElementById('search-article').value = '';
+            document.getElementById('search-description').value = '';
+            document.getElementById('search-brand').value = '';
+            
+            // Show all products for this subgroup
+            filteredProducts = productsByDAS[selectedDAS.id]?.[subgroupId] || [];
+            renderProductResults();
+        }
+
+        function closeProductModal() {
+            document.getElementById('product-search-modal').classList.remove('show');
+            currentSubgroup = null;
+        }
+
+        function setupSearchFilters() {
+            ['search-article', 'search-description', 'search-brand'].forEach(id => {
+                document.getElementById(id).addEventListener('input', filterProducts);
+            });
+        }
+
+        function filterProducts() {
+            if (!currentSubgroup || !selectedDAS) return;
+            
+            const articleFilter = document.getElementById('search-article').value.toLowerCase();
+            const descriptionFilter = document.getElementById('search-description').value.toLowerCase();
+            const brandFilter = document.getElementById('search-brand').value;
+            
+            const allProducts = productsByDAS[selectedDAS.id]?.[currentSubgroup] || [];
+            filteredProducts = allProducts.filter(product => {
+                const articleMatch = !articleFilter || product.article.toLowerCase().includes(articleFilter);
+                const descriptionMatch = !descriptionFilter || 
+                    product.name.toLowerCase().includes(descriptionFilter) || 
+                    product.description.toLowerCase().includes(descriptionFilter);
+                const brandMatch = !brandFilter || product.brand === brandFilter;
+                
+                return articleMatch && descriptionMatch && brandMatch;
+            });
+            
+            renderProductResults();
+        }
+
+        function renderProductResults() {
+            const resultsContainer = document.getElementById('product-results');
+            
+            if (filteredProducts.length === 0) {
+                resultsContainer.innerHTML = `
+                    <div style="text-align: center; padding: 40px; color: #666;">
+                        <p style="font-size: 18px;">📭 No products found</p>
+                        <p>Try adjusting your search filters</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            resultsContainer.innerHTML = filteredProducts.map(product => {
+                const isInQuote = currentQuote.some(item => item.article === product.article);
+                return `
+                    <div class="product-item">
+                        <div class="product-info">
+                            <h4>${product.name}</h4>
+                            <p><strong>${product.article}</strong> | ${product.brand} | €${product.price.toFixed(2)}</p>
+                            <p>${product.description}</p>
+                        </div>
+                        <button class="add-product-btn" 
+                                onclick="addProductToQuote('${product.article}')"
+                                ${isInQuote ? 'disabled' : ''}>
+                            ${isInQuote ? '✓ Added' : '+ Add to Quote'}
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function addProductToQuote(articleNumber) {
+            const product = filteredProducts.find(p => p.article === articleNumber);
+            if (!product) return;
+            
+            // Check if already in quote
+            if (currentQuote.some(item => item.article === articleNumber)) {
+                showNotification('Product already in quote', 'error');
+                return;
+            }
+            
+            currentQuote.push({
+                article: product.article,
+                name: product.name,
+                brand: product.brand,
+                group: product.group,
+                price: product.price,
+                quantity: 1,
+                discount: 0,
+                discountAmount: 0,
+                total: product.price
+            });
+            
+            updateCart();
+            renderProductResults(); // Refresh to show "Added" state
+            showNotification(`${product.name} added to quote`, 'success');
+        }
+
+        function renderCustomers() {
+            const grid = document.getElementById('customer-grid');
+            grid.innerHTML = customers.map(customer => `
+                <div class="customer-card" onclick="selectCustomer(${customer.id})">
+                    <h4>${customer.name}</h4>
+                    <p><strong>Type:</strong> ${customer.group}</p>
+                    <p>${customer.description}</p>
+                    <div style="margin-top: 10px;">
+                        <small><strong>Discounts:</strong></small><br>
+                        <small>PG100: ${discounts[customer.group]['PG100']}% | PG200: ${discounts[customer.group]['PG200']}% | PG300: ${discounts[customer.group]['PG300']}%</small>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function toggleProduct(articleNumber) {
+            // This function is now replaced by addProductToQuote
+            // Keeping for backward compatibility but functionality moved to modal
+        }
+
+        function updateProductSelection() {
+            // This function handled visual feedback for the old grid
+            // Now handled in renderProductResults for the modal
+        }
+
+        function selectCustomer(customerId) {
+            selectedCustomer = customers.find(c => c.id === customerId);
+            document.querySelectorAll('.customer-card').forEach((card, index) => {
+                card.classList.toggle('selected', customers[index].id === customerId);
+            });
+            showNotification(`Selected ${selectedCustomer.name}`, 'success');
+        }
+
+        function updateQuantity(article, change) {
+            const item = currentQuote.find(item => item.article === article);
+            if (item) {
+                item.quantity = Math.max(1, item.quantity + change);
+                item.total = item.price * item.quantity;
+                updateCart();
+                if (selectedCustomer) {
+                    applyDiscounts();
+                }
+            }
+        }
+
+        function updateCart() {
+            const cartItems = document.getElementById('cart-items');
+            const cartSummary = document.getElementById('cart-summary');
+
+            if (currentQuote.length === 0) {
+                cartItems.innerHTML = '<p style="color: #666; text-align: center; padding: 20px;">No items selected</p>';
+                cartSummary.innerHTML = '';
+                return;
+            }
+
+            cartItems.innerHTML = currentQuote.map(item => `
+                <div class="cart-item">
+                    <div>
+                        <strong>${item.name}</strong><br>
+                        <small>${item.article} | ${item.brand} | €${item.price.toFixed(2)}</small>
+                    </div>
+                    <div class="quantity-control">
+                        <button class="quantity-btn" onclick="updateQuantity('${item.article}', -1)">-</button>
+                        <span>${item.quantity}</span>
+                        <button class="quantity-btn" onclick="updateQuantity('${item.article}', 1)">+</button>
+                    </div>
+                </div>
+            `).join('');
+
+            const total = currentQuote.reduce((sum, item) => sum + item.total, 0);
+            cartSummary.innerHTML = `
+                <div style="border-top: 2px solid #e9ecef; padding-top: 15px; margin-top: 15px;">
+                    <strong>Total: €${total.toFixed(2)}</strong>
+                </div>
+            `;
+        }
+
+        function applyDiscounts() {
+            if (!selectedCustomer) return;
+
+            currentQuote.forEach(item => {
+                const discountPercent = discounts[selectedCustomer.group][item.group] || 0;
+                item.discount = discountPercent;
+                item.discountAmount = (item.price * item.quantity) * (discountPercent / 100);
+                item.total = (item.price * item.quantity) - item.discountAmount;
+            });
+
+            updateDiscountTable();
+            updateQuoteSummary();
+        }
+
+        function updateDiscountTable() {
+            const table = document.getElementById('discount-table');
+            const finalTable = document.getElementById('final-table');
+            
+            const tableHTML = `
+                <thead>
+                    <tr>
+                        <th>Article</th>
+                        <th>Product</th>
+                        <th>Qty</th>
+                        <th>Unit Price</th>
+                        <th>Gross</th>
+                        <th>Discount</th>
+                        <th>Net Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${            currentQuote.map(item => `
+                        <tr>
+                            <td>${item.article}</td>
+                            <td>${item.name}<br><small>${item.brand}</small></td>
+                            <td>${item.quantity}</td>
+                            <td>€${item.price.toFixed(2)}</td>
+                            <td>€${(item.price * item.quantity).toFixed(2)}</td>
+                            <td>${item.discount}% (€${item.discountAmount.toFixed(2)})</td>
+                            <td><strong>€${item.total.toFixed(2)}</strong></td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            `;
+            
+            table.innerHTML = tableHTML;
+            finalTable.innerHTML = tableHTML;
+        }
+
+        function updateQuoteSummary() {
+            const grossTotal = currentQuote.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            const totalDiscount = currentQuote.reduce((sum, item) => sum + item.discountAmount, 0);
+            const netTotal = currentQuote.reduce((sum, item) => sum + item.total, 0);
+
+            const summaryHTML = `
+                <div class="summary-row">
+                    <span>Gross Total:</span>
+                    <span>€${grossTotal.toFixed(2)}</span>
+                </div>
+                <div class="summary-row">
+                    <span>Total Discount:</span>
+                    <span>-€${totalDiscount.toFixed(2)}</span>
+                </div>
+                <div class="summary-row total">
+                    <span>Net Total:</span>
+                    <span>€${netTotal.toFixed(2)}</span>
+                </div>
+            `;
+
+            document.getElementById('quote-summary').innerHTML = summaryHTML;
+            document.getElementById('final-summary').innerHTML = summaryHTML;
+        }
+
+        function nextStep(step) {
+            console.log('NextStep called with step:', step, 'selectedDAS:', selectedDAS); // Debug log
+            
+            if (step === 2) {
+                if (!selectedDAS) {
+                    showNotification('Please select a DAS solution first', 'error');
+                    return;
+                }
+                renderSubgroups();
+            }
+            
+            if (step === 3) {
+                if (currentQuote.length === 0) {
+                    showNotification('Please select at least one product', 'error');
+                    return;
+                }
+                renderQuantitySection();
+            }
+            
+            if (step === 5) {
+                if (!selectedCustomer) {
+                    showNotification('Please select a customer', 'error');
+                    return;
+                }
+                applyDiscounts();
+                
+                // Show selected customer info in step 5
+                const step5Section = document.getElementById('step-5');
+                const existingInfo = step5Section.querySelector('.selected-customer-info');
+                if (existingInfo) {
+                    existingInfo.remove();
+                }
+                
+                const selectedCustomerDiv = document.createElement('div');
+                selectedCustomerDiv.className = 'selected-customer-info';
+                selectedCustomerDiv.innerHTML = `
+                    <h3>✅ Selected Customer: ${selectedCustomer.name}</h3>
+                    <p><strong>Contact:</strong> ${selectedCustomer.contact} | <strong>Location:</strong> ${selectedCustomer.location}</p>
+                    <p><strong>Discount Group:</strong> ${selectedCustomer.group}</p>
+                `;
+                
+                const table = step5Section.querySelector('table');
+                if (table) {
+                    step5Section.insertBefore(selectedCustomerDiv, table);
+                }
+            }
+
+            // Update active step
+            document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+            const targetStep = document.querySelector(`[data-step="${step}"]`);
+            if (targetStep) {
+                targetStep.classList.add('active');
+            }
+
+            // Show correct section
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            const targetSection = document.getElementById(`step-${step}`);
+            if (targetSection) {
+                targetSection.classList.add('active');
+            }
+        }
+
+        function renderQuantitySection() {
+            const section = document.getElementById('quantity-section');
+            section.innerHTML = currentQuote.map(item => `
+                <div style="background: white; padding: 20px; margin: 10px 0; border-radius: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div>
+                            <h4>${item.name}</h4>
+                            <p>${item.article} | €${item.price.toFixed(2)} each</p>
+                        </div>
+                        <div class="quantity-control">
+                            <button class="quantity-btn" onclick="updateQuantity('${item.article}', -1)">-</button>
+                            <span style="margin: 0 15px; font-size: 18px; font-weight: bold;">${item.quantity}</span>
+                            <button class="quantity-btn" onclick="updateQuantity('${item.article}', 1)">+</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function clearQuote() {
+            currentQuote = [];
+            selectedCustomer = null;
+            selectedDAS = null;
+            updateCart();
+            updateCustomerSelection();
+            
+            // Clear DAS selection
+            document.querySelectorAll('#das-solution-grid .subgroup-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            
+            showNotification('Quote cleared', 'success');
+        }
+
+        function exportQuote() {
+            const quoteName = document.getElementById('quote-name').value || 'Quote';
+            const notes = document.getElementById('quote-notes').value || '';
+            
+            let csvContent = "data:text/csv;charset=utf-8,";
+            csvContent += `Quote Name: ${quoteName}\n`;
+            csvContent += `Customer: ${selectedCustomer ? selectedCustomer.name : 'Not selected'}\n`;
+            csvContent += `Date: ${new Date().toLocaleDateString()}\n`;
+            if (notes) csvContent += `Notes: ${notes}\n`;
+            csvContent += "\n";
+            
+            csvContent += "Article,Product Name,Quantity,Unit Price,Gross Total,Discount %,Discount Amount,Net Total\n";
+            
+            currentQuote.forEach(item => {
+                csvContent += `${item.article},${item.name},${item.quantity},${item.price.toFixed(2)},${(item.price * item.quantity).toFixed(2)},${item.discount}%,${item.discountAmount.toFixed(2)},${item.total.toFixed(2)}\n`;
+            });
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `${quoteName.replace(/\s+/g, '_')}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            showNotification('Quote exported successfully!', 'success');
+        }
+
+        function printQuote() {
+            const quoteName = document.getElementById('quote-name').value || 'Quote';
+            const notes = document.getElementById('quote-notes').value || '';
+            
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <html>
+                <head>
+                    <title>${quoteName}</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; margin: 20px; }
+                        table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+                        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+                        th { background-color: #f2f2f2; }
+                        .header { margin-bottom: 30px; }
+                        .summary { margin-top: 20px; text-align: right; }
+                    </style>
+                </head>
+                <body>
+                    <div class="header">
+                        <h1>${quoteName}</h1>
+                        <p><strong>Customer:</strong> ${selectedCustomer ? selectedCustomer.name : 'Not selected'}</p>
+                        <p><strong>Date:</strong> ${new Date().toLocaleDateString()}</p>
+                        ${notes ? `<p><strong>Notes:</strong> ${notes}</p>` : ''}
+                    </div>
+                    ${document.getElementById('final-table').outerHTML}
+                    <div class="summary">
+                        ${document.getElementById('final-summary').innerHTML}
+                    </div>
+                </body>
+                </html>
+            `);
+            printWindow.document.close();
+            printWindow.print();
+        }
+
+        function showNotification(message, type) {
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => notification.classList.add('show'), 100);
+            setTimeout(() => {
+                notification.classList.remove('show');
+                setTimeout(() => document.body.removeChild(notification), 300);
+            }, 3000);
+        }
+
+        // Initialize the application
+        init();
+    </script>
+</body>
+</html>
